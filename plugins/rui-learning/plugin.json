@@ -1,0 +1,8 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "rui.learning",
+  "version": "0.1.0",
+  "title": "Rui Learning",
+  "description": "Goal-driven courses: plan a course with the AI, learn lesson by lesson with handouts, milestone-gated chapters and resumable progress.",
+  "requires": ["pi.coding", "pi.sessions", "pi.harness"]
+}
