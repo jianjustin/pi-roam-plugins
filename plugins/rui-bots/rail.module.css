@@ -17,11 +17,41 @@
 [data-bot-main] > .native {
   align-self: flex-start;
 }
-[data-bot-main]:has(.native) > .icon {
+[data-bot-main]:has(.native) > :is(.icon, .manage) {
   align-self: flex-start;
 }
 [data-bot-main] .icon[aria-expanded="true"] svg {
   transform: rotate(90deg);
+}
+.manage {
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+.manage > * {
+  grid-area: 1 / 1;
+}
+.manage [data-bot-time] {
+  display: none;
+  pointer-events: none;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-tertiary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 48rem) {
+  [data-bot-main]:has(.native) [data-bot-time] {
+    display: block;
+  }
+  [data-bot-main]:has([data-bot-time]) [data-coding-session-time] {
+    display: none;
+  }
+  [data-bot-main]:has(.native):not(:hover, :focus-within) [data-bot-manage] {
+    opacity: 0;
+  }
+  [data-bot-main]:is(:hover, :focus-within) [data-bot-time] {
+    visibility: hidden;
+  }
 }
 [data-bot-main] > .hint {
   flex: 1;

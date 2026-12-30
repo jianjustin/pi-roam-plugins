@@ -1,10 +1,11 @@
 import { SideNavigation } from "@earendil-works/elanor-react";
 import { sessionOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { useLinks } from "@earendil-works/pi-roam/v1/web";
+import { useLinks, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { type RailModel, type RailRow, RailRowView } from "@earendil-works/pi-roam/v1/web/coding";
 import { useSessionAgent } from "@earendil-works/pi-roam/v1/web/sessions";
 import { createContext, useContext, useId, useState } from "react";
 import { visibleSessions } from "./bot-list.ts";
+import { messages } from "./messages.ts";
 import { subagentDestination, subagentStatus } from "./subagent-view.ts";
 import styles from "./rail.module.css";
 
@@ -17,33 +18,49 @@ type LevelProps = {
   readonly path: readonly WorkspaceId[];
 };
 
-export function ProjectTree(props: LevelProps) {
+export function ProjectTree({ add, ...props }: LevelProps & { add: (() => void) | undefined }) {
+  const { t } = useMessages(messages);
+  const [open, setOpen] = useState(true);
+  const panel = useId();
   return (
     <>
-      <h3 className={styles.heading}>工作区</h3>
-      <ProjectLevel {...props} />
+      <div data-rui-heading="">
+        <button type="button" aria-expanded={open} aria-controls={panel} onClick={() => setOpen(!open)}>
+          <span aria-hidden="true">{open ? "▾" : "▸"}</span>
+          {t("workspace")}
+        </button>
+        {add && (
+          <button type="button" onClick={add} title={t("add")} aria-label={t("add")}>
+            ＋
+          </button>
+        )}
+      </div>
+      <div hidden={!open} id={panel}>
+        {open && <ProjectLevel {...props} />}
+      </div>
     </>
   );
 }
 
 function ProjectLevel({ model, workspace, path }: LevelProps) {
+  const { t } = useMessages(messages);
   const shown = useContext(ShownBots);
   const answer = model.source.useLevel(workspace, path);
   if (answer.kind === "loading" || (answer.kind === "ready" && !answer.value.children)) {
     return (
       <p className={styles.hint} role="status">
-        正在加载…
+        {t("loading")}
       </p>
     );
   }
   if (answer.kind !== "ready") {
-    return <p className={styles.hint}>{answer.kind === "failed" ? "无法加载工作区" : "无权查看工作区"}</p>;
+    return <p className={styles.hint}>{t(answer.kind === "failed" ? "failed" : "denied")}</p>;
   }
 
   const { places, sessions: all } = model.level(answer.value);
   const sessions = visibleSessions(all, shown);
   if (places.length === 0 && sessions.length === 0) {
-    return <p className={styles.hint}>{all.length ? "会话已在 Bots 中显示" : "暂无项目或会话"}</p>;
+    return all.length ? null : <p className={styles.hint}>{t("empty")}</p>;
   }
 
   return (
@@ -76,11 +93,16 @@ function PlaceItem({ row, model }: { readonly row: WorkspaceRow; readonly model:
   );
 }
 
-export function SessionItem({ row, model, botExpanded }: {
+export function SessionItem({
+  row,
+  model,
+  botExpanded,
+}: {
   readonly row: WorkspaceRow;
   readonly model: RailModel;
   readonly botExpanded?: boolean | undefined;
 }) {
+  const { t } = useMessages(messages);
   const [open, setOpen] = useState(false);
   const expanded = botExpanded ?? open;
   const panel = useId();
@@ -93,10 +115,10 @@ export function SessionItem({ row, model, botExpanded }: {
           <button
             aria-controls={expanded ? panel : undefined}
             aria-expanded={expanded}
-            aria-label={`${row.name}的子智能体`}
+            aria-label={t("agentsFor", row.name)}
             className={styles.disclosure}
             onClick={() => setOpen(!expanded)}
-            title={expanded ? "收起子智能体" : "展开子智能体"}
+            title={t(expanded ? "collapse" : "expand")}
             type="button"
           >
             <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -114,22 +136,29 @@ export function SessionItem({ row, model, botExpanded }: {
   );
 }
 
-function Subagents({ workspace, hideEmpty }: { readonly workspace: WorkspaceId; readonly hideEmpty: boolean }) {
+function Subagents({
+  workspace,
+  hideEmpty,
+}: {
+  readonly workspace: WorkspaceId;
+  readonly hideEmpty: boolean;
+}) {
+  const { t } = useMessages(messages);
   const agent = useSessionAgent(sessionOf(workspace), ["subagents"]);
   const links = useLinks();
 
   if (agent.kind === "loading")
     return (
       <p className={styles.hint} role="status">
-        正在加载子智能体…
+        {t("agentsLoading")}
       </p>
     );
-  if (agent.kind !== "ready") return <p className={styles.hint}>无法查看子智能体</p>;
+  if (agent.kind !== "ready") return <p className={styles.hint}>{t("agentsFailed")}</p>;
   const subagents = agent.held.data.subagents.rows;
-  if (subagents.length === 0) return hideEmpty ? null : <p className={styles.hint}>暂无子智能体</p>;
+  if (subagents.length === 0) return hideEmpty ? null : <p className={styles.hint}>{t("noAgents")}</p>;
 
   return (
-    <ul className={styles.helpers} aria-label="子智能体">
+    <ul className={styles.helpers} aria-label={t("agents")}>
       {subagents.map(({ conversation, name, run }) => (
         <li key={conversation}>
           <a className={styles.helper} href={links.href(...subagentDestination(workspace, conversation))}>
@@ -137,7 +166,7 @@ function Subagents({ workspace, hideEmpty }: { readonly workspace: WorkspaceId; 
             <span className={styles.helperName} title={name}>
               {name}
             </span>
-            <span className={styles.status}>{subagentStatus(run.kind)}</span>
+            <span className={styles.status}>{t(subagentStatus(run.kind))}</span>
           </a>
         </li>
       ))}

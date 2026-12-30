@@ -1,6 +1,30 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { taskRows, projectChoices, privateLink } from "../list.ts";
+import { taskRows, projectChoices, privateLink, sessionNotice, sessionPageKey } from "../list.ts";
+
+test("会话分页操作只属于当前根和历史条目，无下一页时卸载错误与重试", () => {
+  const next = { kind: "ready", moreAfter: true } as const;
+  const key = sessionPageKey("root", "entry-1", next);
+  assert.ok(key);
+  assert.equal(key, sessionPageKey("root", "entry-1", next));
+  assert.notEqual(key, sessionPageKey("root", "entry-2", next));
+  assert.notEqual(key, sessionPageKey("other", "entry-1", next));
+  assert.equal(sessionPageKey("root", "entry-1", { ...next, moreAfter: false }), null);
+  assert.equal(sessionPageKey("root", "entry-1", { kind: "loading" }), null);
+});
+
+test("归档、分页和撤权不构成加载错误，恢复后原会话重新出现", () => {
+  const tasks = [{ session: "one", project: "p" }];
+  const live = [{ row: "one", parent: "p" }];
+  assert.deepEqual(taskRows(tasks, [], ["p"], "root"), []);
+  assert.deepEqual(taskRows(tasks, live, [], "root"), []);
+  assert.deepEqual(taskRows(tasks, live, ["p"], "root"), live);
+  for (const state of ["ready", "loading", "unavailable"] as const) {
+    assert.equal(sessionNotice(state, false), null);
+  }
+  assert.equal(sessionNotice("failed", false), "failed");
+  assert.equal(sessionNotice("ready", true), "pageFailed");
+});
 
 test("项目列表未就绪时不得移除授权，完整加载后才允许清理缺失项", () => {
   for (const kind of ["loading", "error"] as const) {

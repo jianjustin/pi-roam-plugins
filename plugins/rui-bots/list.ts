@@ -7,12 +7,11 @@ export function projectChoices<T extends { workspace: string }>(
 ) {
   const projects = list.kind === "ready" ? list.rows : [];
   const available = projects.filter((p) => allowed.includes(p.workspace));
-  const notice =
-    list.kind === "loading"
-      ? "项目加载中…"
-      : list.kind === "error"
-        ? "项目加载失败，已保留原授权。请稍后重新打开。"
-        : "";
+  const notice = {
+    loading: "项目加载中…",
+    error: "项目加载失败，已保留原授权。请稍后重新打开。",
+    ready: "",
+  }[list.kind];
   return {
     projects,
     available,
@@ -27,6 +26,21 @@ export function privateLink(
   canShare: boolean,
 ) {
   return !!(info?.present && info.private && info.parent === parent && canShare);
+}
+
+/** Match useSelection's default screen. Ending a list must also discard its action state. */
+export function sessionPageKey(
+  root: string,
+  screen: string,
+  list: { kind: "ready"; moreAfter: boolean } | { kind: "loading" | "failed" | "unavailable" },
+) {
+  return list.kind === "ready" && list.moreAfter ? JSON.stringify([root, screen]) : null;
+}
+
+/** The live selection deliberately omits archived, moved and inaccessible sessions. */
+export function sessionNotice(state: "ready" | "failed" | "loading" | "unavailable", pageFailed: boolean) {
+  if (state === "failed") return "failed";
+  return state === "ready" && pageFailed ? "pageFailed" : null;
 }
 
 /** Preserve the caller's native activity order, without revealing moved tasks. */

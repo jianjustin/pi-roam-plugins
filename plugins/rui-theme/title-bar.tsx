@@ -1,9 +1,11 @@
-import { IconButton } from "@earendil-works/elanor-react";
+import { Button, IconButton, Modal } from "@earendil-works/elanor-react";
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import {
   Menu,
   MoreHorizIcon,
-  PersonIcon,
+  useMessages,
+  usePageSlot,
+  usePageView,
   homePath,
   useLinkHref,
   useLocate,
@@ -14,31 +16,63 @@ import {
 import { PluginsApp, type TitleBarViewProps } from "@earendil-works/pi-roam/v1/web/chrome";
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { ArchiveTarget, memberArchive } from "./archive-view.tsx";
+import { messages } from "./messages.ts";
 import { windowLayout } from "./window-layout.ts";
 
 function More() {
   const popup = usePopup();
   const href = useLinkHref();
   const me = useMe();
+  const { t } = useMessages(messages);
+  const [archive] = usePageSlot(memberArchive);
+  const [opened, setOpened] = useState<string | null>(null);
+  const page = usePageView();
+  const workspace = page.kind === "app" ? page.target?.workspace : undefined;
+  useLayoutEffect(() => setOpened(null), [archive, workspace]);
   return (
-    <Menu.Root popup={popup}>
-      <Menu.Trigger render={<IconButton aria-label="更多导航" density="compact" data-rui-more="" />}>
-        <MoreHorizIcon />
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner side="top" align="end" sideOffset={6}>
-          <Menu.Popup data-rui-menu="">
-            <Menu.LinkItem href={href(homePath([]))}>主页</Menu.LinkItem>
-            {me?.kind === "person" && me.owner && (
-              <Menu.LinkItem href={href(homePath([], PluginsApp))}>插件</Menu.LinkItem>
-            )}
-            <Menu.Separator />
-            <Menu.Item onClick={() => history.back()}>后退</Menu.Item>
-            <Menu.Item onClick={() => history.forward()}>前进</Menu.Item>
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
+    <>
+      <Menu.Root popup={popup}>
+        <Menu.Trigger render={<IconButton aria-label={t("more")} density="compact" data-rui-more="" />}>
+          <MoreHorizIcon />
+        </Menu.Trigger>
+        <Menu.Portal>
+          <Menu.Positioner side="top" align="end" sideOffset={6}>
+            <Menu.Popup data-rui-menu="">
+              <Menu.LinkItem href={href(homePath([]))}>{t("home")}</Menu.LinkItem>
+              {archive && <Menu.Item onClick={() => setOpened(archive)}>{t("archive")}</Menu.Item>}
+              {me?.kind === "person" && me.owner && (
+                <Menu.LinkItem href={href(homePath([], PluginsApp))}>{t("plugins")}</Menu.LinkItem>
+              )}
+              <Menu.Separator />
+              <Menu.Item onClick={() => history.back()}>{t("back")}</Menu.Item>
+              <Menu.Item onClick={() => history.forward()}>{t("forward")}</Menu.Item>
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Portal>
+      </Menu.Root>
+      {archive && archive === opened && (
+        <Modal.Root
+          open
+          onOpenChange={(open) => {
+            if (!open) setOpened(null);
+          }}
+        >
+          <Modal.Portal>
+            <Modal.Backdrop variant="blur" />
+            <Modal.Viewport>
+              <Modal.Popup data-rui-archive-popup="">
+                <Modal.Title hidden>{t("archive")}</Modal.Title>
+                <ArchiveTarget slot="more" />
+                <Button hierarchy="secondary" onClick={() => setOpened(null)}>
+                  {t("close")}
+                </Button>
+              </Modal.Popup>
+            </Modal.Viewport>
+          </Modal.Portal>
+        </Modal.Root>
+      )}
+    </>
   );
 }
 
@@ -54,7 +88,13 @@ function SessionLabel({ workspace }: { workspace: WorkspaceId }) {
   );
 }
 
-type Dock = { foot: HTMLElement; shared: boolean; tabs: HTMLElement | null; session?: string | undefined };
+type Dock = {
+  settings: boolean;
+  foot: HTMLElement;
+  shared: boolean;
+  tabs: HTMLElement | null;
+  session?: string | undefined;
+};
 const railSelector = '[data-coding-app="desktop"] > aside[data-coding-sidebar]';
 const footSelector = "[data-coding-rail-foot]";
 
@@ -71,13 +111,14 @@ function useDock(form: TitleBarViewProps["form"], items: number) {
     }
     const style = frame.style;
     let sidebar: HTMLElement | null = null;
-    const anchors = `${footSelector}, [data-pane-tabs]`;
+    const anchors = `${footSelector}, [data-pane-tabs], [data-coding-pi-settings]`;
     function measure() {
       const foot = sidebar?.querySelector<HTMLElement>(footSelector);
       if (!sidebar || !foot || !marker) {
         style.removeProperty("--rui-tab-inset");
         return setDock(null);
       }
+      const settings = Boolean(foot.querySelector("[data-coding-pi-settings]"));
       const box = sidebar.getBoundingClientRect();
       const layout = windowLayout({
         form,
@@ -99,11 +140,12 @@ function useDock(form: TitleBarViewProps["form"], items: number) {
       setDock((previous) => {
         if (layout === "native") return null;
         return previous?.foot === foot &&
+          previous.settings === settings &&
           previous.shared === shared &&
           previous.tabs === tabs &&
           previous.session === session
           ? previous
-          : { foot, shared, tabs, session };
+          : { foot, shared, tabs, session, settings };
       });
     }
     const resize = new ResizeObserver(measure);
@@ -123,7 +165,8 @@ function useDock(form: TitleBarViewProps["form"], items: number) {
       for (const record of records) {
         if (record.type === "attributes") return locate();
         for (const node of [...record.addedNodes, ...record.removedNodes]) {
-          if (node instanceof Element && (node.matches(anchors) || node.querySelector(anchors))) return locate();
+          if (node instanceof Element && (node.matches(anchors) || node.querySelector(anchors)))
+            return locate();
         }
       }
     });
@@ -156,7 +199,7 @@ export function RuiTitleBar(props: TitleBarViewProps) {
         {...props}
         plugins={dock ? null : plugins}
         connection={dock ? null : connection}
-        account={dock ? null : account}
+        account={dock?.settings ? null : account}
       />
       {dock?.tabs &&
         dock.session &&
@@ -167,10 +210,6 @@ export function RuiTitleBar(props: TitleBarViewProps) {
             <div data-rui-status="">
               {connection}
               {plugins}
-            </div>
-            <div data-rui-account="" title="账户设置">
-              {account}
-              <span aria-hidden="true"><PersonIcon /></span>
             </div>
             <More />
           </>,

@@ -7,13 +7,6 @@ export function subagentDestination<Workspace extends string>(workspace: Workspa
   ] as const;
 }
 
-const statusLabels = {
-  busy: "正在运行",
-  failed: "失败",
-  stopped: "已停止",
-  idle: "空闲",
-} satisfies Record<RunState["kind"], string>;
-
 export function subagentStatus(kind: RunState["kind"]) {
-  return statusLabels[kind];
+  return kind === "failed" ? "runFailed" : kind;
 }

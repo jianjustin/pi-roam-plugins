@@ -6,17 +6,21 @@ import {
   useAction,
   useHeld,
   useLinks,
+  useMessages,
   useRolePlaces,
+  useScreenId,
   useSelection,
+  type PagedHold,
   useWorkspace,
 } from "@earendil-works/pi-roam/v1/web";
 import type { RailModel, RailRow } from "@earendil-works/pi-roam/v1/web/coding";
-import { markOf } from "@earendil-works/pi-roam/v1/web/sessions";
+import { markOf, TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { useContext, useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { useNewChat } from "./start.tsx";
 import { Roster, Sessions } from "./contract.ts";
 import { Editor, type Panel } from "./editor.tsx";
-import { privateLink, taskRows } from "./list.ts";
+import { messages } from "./messages.ts";
+import { privateLink, taskRows, sessionNotice, sessionPageKey } from "./list.ts";
 import styles from "./rail.module.css";
 
 type Row = SelectionRow<WorkspaceId>;
@@ -43,6 +47,7 @@ function Jump({
   visible?: boolean;
   botExpanded?: boolean;
 }) {
+  const { t } = useMessages(messages);
   const bridge = useContext(Bridge);
   const links = useLinks();
   const check = useWorkspace(row.row, ["info"]);
@@ -62,18 +67,18 @@ function Jump({
   useLayoutEffect(() => (usable ? bridge?.register(row.row) : undefined), [bridge, row.row, usable]);
   if (!visible) return null;
   if (!usable)
-    return <span className={styles.hint}>{check.kind === "loading" ? "加载中…" : "会话不可用"}</span>;
+    return <span className={styles.hint}>{t(check.kind === "loading" ? "loading" : "unavailable")}</span>;
   if (bridge)
     return (
       <div className={styles.native} data-bot-session={row.row}>
         <bridge.Row model={model} row={native} botExpanded={botExpanded} />
-        {unread > 0 && <span className={styles.badge}>{unread} 未读</span>}
+        {unread > 0 && <span className={styles.badge}>{t("count", unread)}</span>}
       </div>
     );
   const status =
     attention === "needs-you"
-      ? "待回复"
-      : { idle: "", working: "运行中", failed: "失败", unread: "未读" }[markOf(row)];
+      ? t("needsYou")
+      : { idle: "", working: t("working"), failed: t("runFailed"), unread: t("unread") }[markOf(row)];
   return (
     <button
       type="button"
@@ -90,44 +95,90 @@ function Jump({
       <span className={styles.cut}>{name ?? row.name}</span>
       {status && <span className={styles.badge}>{status}</span>}
       {unread > 0 && (
-        <span role="status" className={styles.badge} aria-label={`${unread} 个未读会话`}>
+        <span role="status" className={styles.badge} aria-label={t("count", unread)}>
           {unread}
         </span>
       )}
     </button>
   );
 }
-function BotActions({ name, expanded, onStart, onToggle }: {
+function BotActions({
+  name,
+  expanded,
+  onStart,
+  onToggle,
+}: {
   name: string;
   expanded: boolean;
   onStart: (() => void) | undefined;
   onToggle: () => void;
 }) {
+  const { t } = useMessages(messages);
   return (
     <>
       <button
         type="button"
         className={styles.icon}
-        aria-label={`为${name}新建会话`}
-        title="新会话"
+        aria-label={t("start", name)}
+        title={t("newSession")}
         disabled={!onStart}
         onClick={onStart}
       >
-        <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          width="16"
+          height="16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        >
           <path d="M3 8h10M8 3v10" />
         </svg>
       </button>
       <button
         type="button"
         className={styles.icon}
-        aria-label={`${name}的会话`}
-        title={expanded ? "收起会话和子智能体" : "展开会话和子智能体"}
+        aria-label={t("sessions", name)}
+        title={t(expanded ? "collapse" : "expand")}
         aria-expanded={expanded}
         onClick={onToggle}
       >
-        <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          width="16"
+          height="16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        >
           <path d="m6 4 4 4-4 4" />
         </svg>
+      </button>
+    </>
+  );
+}
+
+type LoadMore = Extract<PagedHold<Row>, { kind: "ready" }>["more"];
+function OlderSessions({ load }: { load: LoadMore }) {
+  const { t } = useMessages(messages);
+  const more = useAction();
+  const notice = sessionNotice("ready", Boolean(more.error));
+  return (
+    <>
+      {notice && (
+        <p className={styles.hint} role="alert">
+          {t(notice)}
+        </p>
+      )}
+      <button
+        type="button"
+        className={styles.muted}
+        disabled={more.pending}
+        onClick={() => void more.run(load)}
+      >
+        {t("more")}
       </button>
     </>
   );
@@ -136,12 +187,14 @@ function BotActions({ name, expanded, onStart, onToggle }: {
 const read = ["snapshot"] as const;
 const filter = { makes: SessionWorkspace };
 export function BotRail({ model }: { model: RailModel }) {
+  const { t } = useMessages(messages);
   const root = model.rootPath[0] ?? model.root;
   const api = useHeld(Roster, {}, read);
   const sessions = useSelection(Sessions, { workspace: root });
   const places = useRolePlaces(root, filter);
   const startChat = useNewChat();
-  const more = useAction();
+  const screen = useScreenId();
+  const pageKey = sessionPageKey(root, screen, sessions);
   const resume = useAction();
   const links = useLinks();
   const [expanded, setExpanded] = useState<string[]>([]);
@@ -161,7 +214,8 @@ export function BotRail({ model }: { model: RailModel }) {
       focus.current = "";
     }
   }, [panel]);
-  if (api.kind !== "ready") return api.kind === "loading" ? null : <p>无法加载 Bots</p>;
+  if (api.kind !== "ready") return api.kind === "loading" ? null : <p>{t("loadBots")}</p>;
+  const notice = sessionNotice(sessions.kind, false);
   const { version, bots, pending } = api.held.data.snapshot;
   const retryLink = async (session: WorkspaceId) => {
     const result = await resume.run((ctx) => api.held.plain.retryLink({ version, session }, ctx));
@@ -197,7 +251,7 @@ export function BotRail({ model }: { model: RailModel }) {
         />
       )}
       <div hidden={panel?.kind === "manage"}>
-        <div className={styles.line}>
+        <div className={styles.line} data-rui-heading="">
           <button
             type="button"
             className={`${styles.heading} ${styles.grow}`}
@@ -209,8 +263,8 @@ export function BotRail({ model }: { model: RailModel }) {
           <button
             type="button"
             className={styles.icon}
-            aria-label="新建 Bot"
-            title="新建 Bot"
+            aria-label={t("create")}
+            title={t("create")}
             data-origin="new"
             onClick={() => open({ kind: "new", version }, "new")}
           >
@@ -218,27 +272,32 @@ export function BotRail({ model }: { model: RailModel }) {
           </button>
         </div>
         <div hidden={folded}>
+          {!archives && notice && (
+            <p className={styles.hint} role="alert">
+              {t(notice)}
+            </p>
+          )}
           {pending?.map((item) => (
             <div key={item.session}>
-              <p className={styles.hint}>工作区已创建原生会话，尚未关联。</p>
+              <p className={styles.hint}>{t("pending")}</p>
               <button
                 type="button"
                 className={styles.cut}
                 disabled={resume.pending}
                 onClick={() => void retryLink(item.session)}
               >
-                重试关联「{item.name}」
+                {t("retry", item.name)}
               </button>
             </div>
           ))}
-          {resume.error && <p role="alert">关联失败，请检查会话是否仍为私有，且位于原工作区。</p>}
+          {resume.error && <p role="alert">{t("linkFailed")}</p>}
           {!bots.length && (
             <button
               type="button"
               className={styles.muted}
               onClick={() => open({ kind: "new", version }, "new")}
             >
-              创建第一个 Bot
+              {t("first")}
             </button>
           )}
           {bots
@@ -266,59 +325,79 @@ export function BotRail({ model }: { model: RailModel }) {
                     ) : (
                       <span className={styles.cut}>
                         {bot.name}
-                        {!archives && (sessions.kind === "loading" ? " · 加载中" : " · 不可用")}
+                        {!archives && sessions.kind === "loading" && ` · ${t("loading")}`}
+                        {!archives &&
+                          sessions.kind === "ready" &&
+                          !sessions.moreAfter &&
+                          ` · ${t("unavailable")}`}
                       </span>
                     )}
                     {!archives && (
                       <BotActions
                         name={bot.name}
                         expanded={show}
-                        onStart={main ? () => {
-                          if (!show) setExpanded([...expanded, bot.id]);
-                          startChat(main.row, root);
-                        } : undefined}
+                        onStart={
+                          main
+                            ? () => {
+                                if (!show) setExpanded([...expanded, bot.id]);
+                                startChat(main.row, root);
+                              }
+                            : undefined
+                        }
                         onToggle={() =>
                           setExpanded(show ? expanded.filter((x) => x !== bot.id) : [...expanded, bot.id])
                         }
                       />
                     )}
-                    <button
-                      type="button"
-                      className={styles.icon}
-                      aria-label={`管理${bot.name}`}
-                      title="管理 Bot"
-                      data-origin={bot.id}
-                      onClick={() => open({ kind: "manage", version, bot }, bot.id)}
-                    >
-                      ⋯
-                    </button>
+                    <div className={styles.manage}>
+                      {!archives && main && markOf(main) === "idle" && (
+                        <TimeAgo at={main.touchedAt} data-bot-time="" />
+                      )}
+                      <button
+                        type="button"
+                        className={styles.icon}
+                        aria-label={t("manage", bot.name)}
+                        title={t("manageBot")}
+                        data-bot-manage=""
+                        data-origin={bot.id}
+                        onClick={() => open({ kind: "manage", version, bot }, bot.id)}
+                      >
+                        <svg
+                          aria-hidden="true"
+                          width="16"
+                          height="16"
+                          viewBox="0 0 16 16"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeLinecap="round"
+                          strokeWidth="1.3"
+                        >
+                          <path d="M2 5h2m3 0h7M2 11h7m3 0h2" />
+                          <circle cx="5.5" cy="5" r="1.5" />
+                          <circle cx="10.5" cy="11" r="1.5" />
+                        </svg>
+                      </button>
+                    </div>
                   </div>
                   {!archives && (
                     <div className={styles.tasks} hidden={!show}>
                       {tasks.map((row) => (
                         <Jump key={row.row} model={model} row={row} visible={show && !folded} />
                       ))}
-                      {!bot.tasks.length && <p className={styles.hint}>暂无会话</p>}
-                      {tasks.length < bot.tasks.length && (
-                        <p className={styles.hint}>部分会话未加载或不可用</p>
+                      {!bot.tasks.length && sessions.kind === "ready" && (
+                        <p className={styles.hint}>{t("empty")}</p>
                       )}
                     </div>
                   )}
                 </div>
               );
             })}
-          {sessions.kind === "ready" && sessions.moreAfter && (
-            <button
-              type="button"
-              className={styles.muted}
-              onClick={() => void more.run((ctx) => sessions.more(ctx))}
-            >
-              加载更早的会话
-            </button>
+          {!archives && sessions.kind === "ready" && pageKey && (
+            <OlderSessions key={pageKey} load={sessions.more} />
           )}
           {(archives || bots.some((b) => b.archived)) && (
             <button type="button" className={styles.muted} onClick={() => setArchives(!archives)}>
-              {archives ? "‹ 返回 Bots" : "已归档的 Bot"}
+              {t(archives ? "back" : "archived")}
             </button>
           )}
         </div>

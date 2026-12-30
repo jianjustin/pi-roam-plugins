@@ -10,8 +10,8 @@ test("打开子智能体时指向所属会话和子智能体标签", () => {
 });
 
 test("区分正在运行、失败、已停止和空闲的子智能体", () => {
-  assert.equal(subagentStatus("busy"), "正在运行");
-  assert.equal(subagentStatus("failed"), "失败");
-  assert.equal(subagentStatus("stopped"), "已停止");
-  assert.equal(subagentStatus("idle"), "空闲");
+  assert.equal(subagentStatus("busy"), "busy");
+  assert.equal(subagentStatus("failed"), "runFailed");
+  assert.equal(subagentStatus("stopped"), "stopped");
+  assert.equal(subagentStatus("idle"), "idle");
 });
