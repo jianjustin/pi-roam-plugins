@@ -1,17 +1,18 @@
 {
   "name": "rui-pi-roam-plugins",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "license": "UNLICENSED",
-  "description": "Warm light and dark themes and a Coding sidebar that shows projects, sessions and their subagents.",
+  "description": "Themes, project navigation and independent Bots with private sessions and scoped memory for Pi Roam.",
   "repository": "github:jianjustin/pi-roam-plugins",
   "engines": { "node": ">=26.15.1" },
   "keywords": ["pi-roam-plugin"],
   "chord": { "plugins": ["plugins/*"] },
+  "exports": { "./plugins/rui-bots/contract.ts": "./plugins/rui-bots/contract.ts" },
   "scripts": {
     "check": "tsc --noEmit && pi-roam plugin check .",
-    "test": "node --test plugins/*/test/*.test.ts"
+    "test": "node --import @earendil-works/pi-roam/v1/testing/register --test plugins/*/test/*.test.ts"
   },
   "peerDependencies": { "@earendil-works/pi-roam": "^1.12.0" },
   "devDependencies": {
