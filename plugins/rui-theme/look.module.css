@@ -1,0 +1,560 @@
+/* rui-theme, first version: the window in a warm light grey, the work in white rounded cards, pill tabs on the grey
+ * above them, a compact rail with tree guides, violet as the primary with teal and gold as the other two accents.
+ *
+ * Two kinds of rules, in this order:
+ *  1. Elanor's tokens (`--semantic-*`) on `:root`, light and dark: every built-in control and view draws with these and
+ *     nothing else, so the palette, the shape and the type change everywhere from here. Unlayered, so they win over the
+ *     brand's tokens (which sit in Elanor's layer) whatever the order of the stylesheets.
+ *  2. The few structural rules Herdr's look needs that no token carries: the grey window against the white cards, the
+ *     pills, the rail's tree guides. They hook only on what is not hashed: elements, the `data-*` attributes the
+ *     built-ins put on their roots (`data-coding-app`, `data-coding-sidebar`, `data-pane-tab`, ...) and the custom
+ *     properties the coding rail publishes (`--rail-depth`, `--rail-step`, `--rail-row-start`), plus the page-scoped
+ *     class suffix of the chrome's frame (`_chrome_frame`, the page host's naming). Nothing here changes a layout box
+ *     except the main area's gutter around the cards.
+ *
+ * This file is a CSS module only so the page host bundles and serves it (the page's CSP allows no other stylesheet);
+ * it declares no class. */
+
+:root {
+	/* The look's own values. */
+	--herdr-window: #f3f3f1;
+	--herdr-card: #ffffff;
+	--herdr-line: #e4e4e1;
+	--herdr-line-strong: #cfcfcb;
+	--herdr-violet: #7c4dff;
+	--herdr-teal: #139a8c;
+	--herdr-gold: #c08a1e;
+	--herdr-gutter: 10px;
+	--herdr-radius-card: 12px;
+	--herdr-radius-pill: 8px;
+
+	/* Surfaces: content white, popovers and bands a step off. */
+	--semantic-color-background-canvas: #ffffff;
+	--semantic-color-background-surface: #f6f6f4;
+	--semantic-color-background-fill-secondary: #efefec;
+	--semantic-color-background-fill-secondary-hover: #e9e9e6;
+	--semantic-color-background-fill-secondary-active: #e2e2df;
+	--semantic-color-background-fill-ghost-neutral-hover: rgb(28 28 26 / 0.06);
+	--semantic-color-background-fill-ghost-neutral-active: rgb(28 28 26 / 0.1);
+	--semantic-color-background-fill-ghost-hover: rgb(124 77 255 / 0.08);
+	--semantic-color-background-fill-ghost-active: rgb(124 77 255 / 0.14);
+	--semantic-color-background-skeleton: #ececea;
+	--semantic-color-background-activity: rgb(28 28 26 / 0.04);
+
+	/* Primary: violet. Selected: a lavender chip, as Herdr's chosen option. */
+	--semantic-color-background-fill-primary: #7c4dff;
+	--semantic-color-background-fill-primary-hover: #6f42f0;
+	--semantic-color-background-fill-primary-active: #6539e3;
+	--semantic-color-background-fill-selected: #ece5f8;
+	--semantic-color-background-fill-selected-hover: #e3d9f5;
+	--semantic-color-background-fill-selected-active: #d9cdf0;
+	--semantic-color-background-fill-inverse: #262624;
+	--semantic-color-background-fill-inverse-hover: #333330;
+	--semantic-color-background-fill-inverse-active: #1d1d1b;
+
+	/* Information: a blue-violet; positive: teal; warning: gold; negative: a soft red. */
+	--semantic-color-background-fill-primary-information: #5f6fe8;
+	--semantic-color-background-fill-primary-information-hover: #5563dc;
+	--semantic-color-background-fill-primary-information-active: #4c58cc;
+	--semantic-color-background-fill-primary-positive: #139a8c;
+	--semantic-color-background-fill-primary-positive-hover: #108a7d;
+	--semantic-color-background-fill-primary-positive-active: #0d7a6f;
+	--semantic-color-background-fill-primary-warning: #c08a1e;
+	--semantic-color-background-fill-primary-warning-hover: #ad7b17;
+	--semantic-color-background-fill-primary-warning-active: #9a6d10;
+	--semantic-color-background-fill-primary-negative: #d64545;
+	--semantic-color-background-fill-primary-negative-hover: #c43d3d;
+	--semantic-color-background-fill-primary-negative-active: #b03636;
+	--semantic-color-background-fill-secondary-information: #e9ebfb;
+	--semantic-color-background-fill-secondary-information-hover: #dde1f8;
+	--semantic-color-background-fill-secondary-information-active: #d1d7f4;
+	--semantic-color-background-fill-secondary-positive: #e3f3f0;
+	--semantic-color-background-fill-secondary-positive-hover: #d5ece8;
+	--semantic-color-background-fill-secondary-positive-active: #c6e4df;
+	--semantic-color-background-fill-secondary-warning: #f7eeda;
+	--semantic-color-background-fill-secondary-warning-hover: #f2e5c8;
+	--semantic-color-background-fill-secondary-warning-active: #ecdcb4;
+	--semantic-color-background-fill-secondary-negative: #fae6e5;
+	--semantic-color-background-fill-secondary-negative-hover: #f5d7d5;
+	--semantic-color-background-fill-secondary-negative-active: #efc7c5;
+	--semantic-color-background-fill-ghost-information-hover: rgb(95 111 232 / 0.08);
+	--semantic-color-background-fill-ghost-information-active: rgb(95 111 232 / 0.14);
+	--semantic-color-background-fill-ghost-positive-hover: rgb(19 154 140 / 0.08);
+	--semantic-color-background-fill-ghost-positive-active: rgb(19 154 140 / 0.14);
+	--semantic-color-background-fill-ghost-warning-hover: rgb(192 138 30 / 0.08);
+	--semantic-color-background-fill-ghost-warning-active: rgb(192 138 30 / 0.14);
+	--semantic-color-background-fill-ghost-negative-hover: rgb(214 69 69 / 0.08);
+	--semantic-color-background-fill-ghost-negative-active: rgb(214 69 69 / 0.14);
+
+	/* Lines. */
+	--semantic-color-border-primary: #cfcfcb;
+	--semantic-color-border-secondary: #e4e4e1;
+	--semantic-color-border-edge: rgb(28 28 26 / 0.12);
+	--semantic-color-border-information: #5f6fe8;
+	--semantic-color-border-positive: #139a8c;
+	--semantic-color-border-warning: #c08a1e;
+	--semantic-color-border-negative: #d64545;
+
+	/* Focus. */
+	--semantic-color-focus-ring: #7c4dff;
+	--semantic-color-focus-halo: rgb(124 77 255 / 0.25);
+	--semantic-color-focus-ring-negative: #d64545;
+	--semantic-color-focus-halo-negative: rgb(214 69 69 / 0.3);
+	--semantic-color-focus-ring-positive: #139a8c;
+	--semantic-color-focus-ring-warning: #c08a1e;
+
+	/* Text. */
+	--semantic-color-text-primary: #1d1d1b;
+	--semantic-color-text-secondary: #6b6b68;
+	--semantic-color-text-tertiary: #9a9a96;
+	--semantic-color-text-link: #7a3fb8;
+	--semantic-color-text-information: #4d5fd6;
+	--semantic-color-text-positive: #0f7f73;
+	--semantic-color-text-warning: #9a6d10;
+	--semantic-color-text-negative: #c23b3b;
+	--semantic-color-text-on-primary-fill: #ffffff;
+	--semantic-color-text-on-secondary-fill: #1d1d1b;
+	--semantic-color-text-on-selected-fill: #3b2a63;
+	--semantic-color-text-on-inverse-fill: #ffffff;
+
+	/* Icons. */
+	--semantic-color-icon-primary: #1d1d1b;
+	--semantic-color-icon-secondary: #6b6b68;
+	--semantic-color-icon-link: #7a3fb8;
+	--semantic-color-icon-information: #4d5fd6;
+	--semantic-color-icon-positive: #0f7f73;
+	--semantic-color-icon-warning: #9a6d10;
+	--semantic-color-icon-negative: #c23b3b;
+	--semantic-color-icon-on-primary-fill: #ffffff;
+	--semantic-color-icon-on-secondary-fill: #1d1d1b;
+	--semantic-color-icon-on-selected-fill: #3b2a63;
+	--semantic-color-icon-on-inverse-fill: #ffffff;
+
+	/* Shadows: soft, like a card lifted a little. */
+	--semantic-shadow-popup: 0 8px 24px rgb(28 28 26 / 0.08), 0 1px 2px rgb(28 28 26 / 0.06);
+	--semantic-shadow-sticky: 0 1px 0 rgb(28 28 26 / 0.06);
+
+	/* Shape: a little rounder than Elanor's default, the cards rounder still (below). */
+	--semantic-dimension-radius-small: 6px;
+	--semantic-dimension-radius-medium: 8px;
+	--semantic-dimension-radius-large: 12px;
+
+	/* Type: no serif anywhere, as Herdr; CJK falls back to the system's. */
+	--semantic-font-family-ui: "Niphra Sans", "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+		"Noto Sans CJK SC", Arial, sans-serif;
+	--semantic-font-family-prose: "Niphra Sans", "Helvetica Neue", "PingFang SC", "Hiragino Sans GB",
+		"Microsoft YaHei", "Noto Sans CJK SC", Arial, sans-serif;
+}
+
+/* Dark, chosen: the same look with a charcoal window and graphite cards. */
+:root[data-color-scheme="dark"] {
+	--herdr-window: #1c1c1b;
+	--herdr-card: #242423;
+	--herdr-line: #383836;
+	--herdr-line-strong: #4e4e4b;
+	--herdr-violet: #9b7bff;
+	--herdr-teal: #3fb8a9;
+	--herdr-gold: #d9a441;
+
+	--semantic-color-background-canvas: #242423;
+	--semantic-color-background-surface: #2b2b2a;
+	--semantic-color-background-fill-secondary: #323231;
+	--semantic-color-background-fill-secondary-hover: #383837;
+	--semantic-color-background-fill-secondary-active: #3e3e3d;
+	--semantic-color-background-fill-ghost-neutral-hover: rgb(255 255 255 / 0.06);
+	--semantic-color-background-fill-ghost-neutral-active: rgb(255 255 255 / 0.1);
+	--semantic-color-background-fill-ghost-hover: rgb(155 123 255 / 0.1);
+	--semantic-color-background-fill-ghost-active: rgb(155 123 255 / 0.16);
+	--semantic-color-background-skeleton: #2e2e2d;
+	--semantic-color-background-activity: rgb(255 255 255 / 0.05);
+
+	--semantic-color-background-fill-primary: #9b7bff;
+	--semantic-color-background-fill-primary-hover: #a98cff;
+	--semantic-color-background-fill-primary-active: #8d6cf5;
+	--semantic-color-background-fill-selected: #3a2f5a;
+	--semantic-color-background-fill-selected-hover: #443868;
+	--semantic-color-background-fill-selected-active: #4e4075;
+	--semantic-color-background-fill-inverse: #e8e8e5;
+	--semantic-color-background-fill-inverse-hover: #f2f2ef;
+	--semantic-color-background-fill-inverse-active: #dededa;
+
+	--semantic-color-background-fill-primary-information: #7c8af0;
+	--semantic-color-background-fill-primary-information-hover: #8a97f3;
+	--semantic-color-background-fill-primary-information-active: #6f7de6;
+	--semantic-color-background-fill-primary-positive: #2fa89a;
+	--semantic-color-background-fill-primary-positive-hover: #3ab5a7;
+	--semantic-color-background-fill-primary-active: #28978a;
+	--semantic-color-background-fill-primary-warning: #c99a3a;
+	--semantic-color-background-fill-primary-warning-hover: #d4a648;
+	--semantic-color-background-fill-primary-warning-active: #ba8a2c;
+	--semantic-color-background-fill-primary-negative: #d25a5a;
+	--semantic-color-background-fill-primary-negative-hover: #dd6a6a;
+	--semantic-color-background-fill-primary-negative-active: #c34e4e;
+	--semantic-color-background-fill-secondary-information: #2e3350;
+	--semantic-color-background-fill-secondary-information-hover: #353b5c;
+	--semantic-color-background-fill-secondary-information-active: #3c4368;
+	--semantic-color-background-fill-secondary-positive: #24403c;
+	--semantic-color-background-fill-secondary-positive-hover: #2a4a45;
+	--semantic-color-background-fill-secondary-positive-active: #30544e;
+	--semantic-color-background-fill-secondary-warning: #453a22;
+	--semantic-color-background-fill-secondary-warning-hover: #4f4228;
+	--semantic-color-background-fill-secondary-warning-active: #594a2e;
+	--semantic-color-background-fill-secondary-negative: #472b2b;
+	--semantic-color-background-fill-secondary-negative-hover: #513232;
+	--semantic-color-background-fill-secondary-negative-active: #5b3939;
+	--semantic-color-background-fill-ghost-information-hover: rgb(124 138 240 / 0.1);
+	--semantic-color-background-fill-ghost-information-active: rgb(124 138 240 / 0.16);
+	--semantic-color-background-fill-ghost-positive-hover: rgb(63 184 169 / 0.1);
+	--semantic-color-background-fill-ghost-positive-active: rgb(63 184 169 / 0.16);
+	--semantic-color-background-fill-ghost-warning-hover: rgb(217 164 65 / 0.1);
+	--semantic-color-background-fill-ghost-warning-active: rgb(217 164 65 / 0.16);
+	--semantic-color-background-fill-ghost-negative-hover: rgb(210 90 90 / 0.1);
+	--semantic-color-background-fill-ghost-negative-active: rgb(210 90 90 / 0.16);
+
+	--semantic-color-border-primary: #4e4e4b;
+	--semantic-color-border-secondary: #383836;
+	--semantic-color-border-edge: rgb(255 255 255 / 0.14);
+	--semantic-color-border-information: #7c8af0;
+	--semantic-color-border-positive: #3fb8a9;
+	--semantic-color-border-warning: #d9a441;
+	--semantic-color-border-negative: #d25a5a;
+
+	--semantic-color-focus-ring: #9b7bff;
+	--semantic-color-focus-halo: rgb(155 123 255 / 0.3);
+	--semantic-color-focus-ring-negative: #d25a5a;
+	--semantic-color-focus-halo-negative: rgb(210 90 90 / 0.3);
+	--semantic-color-focus-ring-positive: #3fb8a9;
+	--semantic-color-focus-ring-warning: #d9a441;
+
+	--semantic-color-text-primary: #ebebe8;
+	--semantic-color-text-secondary: #a3a39f;
+	--semantic-color-text-tertiary: #75756f;
+	--semantic-color-text-link: #b89cf5;
+	--semantic-color-text-information: #a3aef7;
+	--semantic-color-text-positive: #5fcbbc;
+	--semantic-color-text-warning: #e2b85c;
+	--semantic-color-text-negative: #ef8080;
+	--semantic-color-text-on-primary-fill: #14092b;
+	--semantic-color-text-on-secondary-fill: #ebebe8;
+	--semantic-color-text-on-selected-fill: #d9cffa;
+	--semantic-color-text-on-inverse-fill: #1d1d1b;
+
+	--semantic-color-icon-primary: #ebebe8;
+	--semantic-color-icon-secondary: #a3a39f;
+	--semantic-color-icon-link: #b89cf5;
+	--semantic-color-icon-information: #a3aef7;
+	--semantic-color-icon-positive: #5fcbbc;
+	--semantic-color-icon-warning: #e2b85c;
+	--semantic-color-icon-negative: #ef8080;
+	--semantic-color-icon-on-primary-fill: #14092b;
+	--semantic-color-icon-on-secondary-fill: #ebebe8;
+	--semantic-color-icon-on-selected-fill: #d9cffa;
+	--semantic-color-icon-on-inverse-fill: #1d1d1b;
+
+	--semantic-shadow-popup: 0 8px 24px rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.3);
+	--semantic-shadow-sticky: 0 1px 0 rgb(0 0 0 / 0.3);
+}
+
+/* Dark, following the device (the preference System): the same values where the page sets no scheme. */
+@media (prefers-color-scheme: dark) {
+	:root:not([data-color-scheme]) {
+		--herdr-window: #1c1c1b;
+		--herdr-card: #242423;
+		--herdr-line: #383836;
+		--herdr-line-strong: #4e4e4b;
+		--herdr-violet: #9b7bff;
+		--herdr-teal: #3fb8a9;
+		--herdr-gold: #d9a441;
+
+		--semantic-color-background-canvas: #242423;
+		--semantic-color-background-surface: #2b2b2a;
+		--semantic-color-background-fill-secondary: #323231;
+		--semantic-color-background-fill-secondary-hover: #383837;
+		--semantic-color-background-fill-secondary-active: #3e3e3d;
+		--semantic-color-background-fill-ghost-neutral-hover: rgb(255 255 255 / 0.06);
+		--semantic-color-background-fill-ghost-neutral-active: rgb(255 255 255 / 0.1);
+		--semantic-color-background-fill-ghost-hover: rgb(155 123 255 / 0.1);
+		--semantic-color-background-fill-ghost-active: rgb(155 123 255 / 0.16);
+		--semantic-color-background-skeleton: #2e2e2d;
+		--semantic-color-background-activity: rgb(255 255 255 / 0.05);
+
+		--semantic-color-background-fill-primary: #9b7bff;
+		--semantic-color-background-fill-primary-hover: #a98cff;
+		--semantic-color-background-fill-primary-active: #8d6cf5;
+		--semantic-color-background-fill-selected: #3a2f5a;
+		--semantic-color-background-fill-selected-hover: #443868;
+		--semantic-color-background-fill-selected-active: #4e4075;
+		--semantic-color-background-fill-inverse: #e8e8e5;
+		--semantic-color-background-fill-inverse-hover: #f2f2ef;
+		--semantic-color-background-fill-inverse-active: #dededa;
+
+		--semantic-color-background-fill-primary-information: #7c8af0;
+		--semantic-color-background-fill-primary-information-hover: #8a97f3;
+		--semantic-color-background-fill-primary-information-active: #6f7de6;
+		--semantic-color-background-fill-primary-positive: #2fa89a;
+		--semantic-color-background-fill-primary-positive-hover: #3ab5a7;
+		--semantic-color-background-fill-primary-positive-active: #28978a;
+		--semantic-color-background-fill-primary-warning: #c99a3a;
+		--semantic-color-background-fill-primary-warning-hover: #d4a648;
+		--semantic-color-background-fill-primary-warning-active: #ba8a2c;
+		--semantic-color-background-fill-primary-negative: #d25a5a;
+		--semantic-color-background-fill-primary-negative-hover: #dd6a6a;
+		--semantic-color-background-fill-primary-negative-active: #c34e4e;
+		--semantic-color-background-fill-secondary-information: #2e3350;
+		--semantic-color-background-fill-secondary-information-hover: #353b5c;
+		--semantic-color-background-fill-secondary-information-active: #3c4368;
+		--semantic-color-background-fill-secondary-positive: #24403c;
+		--semantic-color-background-fill-secondary-positive-hover: #2a4a45;
+		--semantic-color-background-fill-secondary-positive-active: #30544e;
+		--semantic-color-background-fill-secondary-warning: #453a22;
+		--semantic-color-background-fill-secondary-warning-hover: #4f4228;
+		--semantic-color-background-fill-secondary-warning-active: #594a2e;
+		--semantic-color-background-fill-secondary-negative: #472b2b;
+		--semantic-color-background-fill-secondary-negative-hover: #513232;
+		--semantic-color-background-fill-secondary-negative-active: #5b3939;
+		--semantic-color-background-fill-ghost-information-hover: rgb(124 138 240 / 0.1);
+		--semantic-color-background-fill-ghost-information-active: rgb(124 138 240 / 0.16);
+		--semantic-color-background-fill-ghost-positive-hover: rgb(63 184 169 / 0.1);
+		--semantic-color-background-fill-ghost-positive-active: rgb(63 184 169 / 0.16);
+		--semantic-color-background-fill-ghost-warning-hover: rgb(217 164 65 / 0.1);
+		--semantic-color-background-fill-ghost-warning-active: rgb(217 164 65 / 0.16);
+		--semantic-color-background-fill-ghost-negative-hover: rgb(210 90 90 / 0.1);
+		--semantic-color-background-fill-ghost-negative-active: rgb(210 90 90 / 0.16);
+
+		--semantic-color-border-primary: #4e4e4b;
+		--semantic-color-border-secondary: #383836;
+		--semantic-color-border-edge: rgb(255 255 255 / 0.14);
+		--semantic-color-border-information: #7c8af0;
+		--semantic-color-border-positive: #3fb8a9;
+		--semantic-color-border-warning: #d9a441;
+		--semantic-color-border-negative: #d25a5a;
+
+		--semantic-color-focus-ring: #9b7bff;
+		--semantic-color-focus-halo: rgb(155 123 255 / 0.3);
+		--semantic-color-focus-ring-negative: #d25a5a;
+		--semantic-color-focus-halo-negative: rgb(210 90 90 / 0.3);
+		--semantic-color-focus-ring-positive: #3fb8a9;
+		--semantic-color-focus-ring-warning: #d9a441;
+
+		--semantic-color-text-primary: #ebebe8;
+		--semantic-color-text-secondary: #a3a39f;
+		--semantic-color-text-tertiary: #75756f;
+		--semantic-color-text-link: #b89cf5;
+		--semantic-color-text-information: #a3aef7;
+		--semantic-color-text-positive: #5fcbbc;
+		--semantic-color-text-warning: #e2b85c;
+		--semantic-color-text-negative: #ef8080;
+		--semantic-color-text-on-primary-fill: #14092b;
+		--semantic-color-text-on-secondary-fill: #ebebe8;
+		--semantic-color-text-on-selected-fill: #d9cffa;
+		--semantic-color-text-on-inverse-fill: #1d1d1b;
+
+		--semantic-color-icon-primary: #ebebe8;
+		--semantic-color-icon-secondary: #a3a39f;
+		--semantic-color-icon-link: #b89cf5;
+		--semantic-color-icon-information: #a3aef7;
+		--semantic-color-icon-positive: #5fcbbc;
+		--semantic-color-icon-warning: #e2b85c;
+		--semantic-color-icon-negative: #ef8080;
+		--semantic-color-icon-on-primary-fill: #14092b;
+		--semantic-color-icon-on-secondary-fill: #ebebe8;
+		--semantic-color-icon-on-selected-fill: #d9cffa;
+		--semantic-color-icon-on-inverse-fill: #1d1d1b;
+
+		--semantic-shadow-popup: 0 8px 24px rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.3);
+		--semantic-shadow-sticky: 0 1px 0 rgb(0 0 0 / 0.3);
+	}
+}
+
+/* -----------------------------------------------------------------------------------------------
+ * The window: grey wherever the chrome shows, white where the work is.
+ * --------------------------------------------------------------------------------------------- */
+
+html {
+	background: var(--herdr-window);
+}
+
+/* The chrome's frame (Elanor's layout root) and its title bar: the window's grey, no hairline under the bar (the cards
+ * part the row from the work). The bar's own controls (the Plugins chip, the account) fill nothing while at rest, so the
+ * bar reads as one row with the rail's top. */
+[class$="_chrome_frame"],
+[class$="_chrome_frame"] > header {
+	background: var(--herdr-window);
+}
+
+[class$="_chrome_frame"] > header {
+	border-block-end-color: transparent;
+	--semantic-color-background-fill-secondary: transparent;
+	--semantic-color-background-fill-secondary-hover: var(--semantic-color-background-fill-ghost-neutral-hover);
+	--semantic-color-background-fill-secondary-active: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+
+/* A view inset by the main area's padding (a document, Settings, a thing's page) is a white card on the grey. */
+[class$="_chrome_frame"][data-inset] > main {
+	background: var(--herdr-card);
+	border: 1px solid var(--herdr-line);
+	border-radius: var(--herdr-radius-card);
+	margin: 0 var(--herdr-gutter) var(--herdr-gutter);
+}
+
+/* -----------------------------------------------------------------------------------------------
+ * In the desktop app (the host bridge sets the titlebar area on the root), the window's title bar is a row of its own
+ * with the app's controls at its start (Back, Forward, the machine switcher) and nothing else: a row wasted above the
+ * session. Where the coding app shows, make the bar an overlay, as the browser's shared row is: the session's tabs rise
+ * into the row, right of the app's controls; the rail's top starts below them; the chrome's own items (Plugins, the
+ * account) float over the row's end; the tabs' band is the window's drag handle (its tabs and controls are not). Other
+ * pages keep the bar: a view's title stands in it.
+ * --------------------------------------------------------------------------------------------- */
+
+:root[style*="--titlebar-area-height"]:has([data-coding-app]) [class$="_chrome_frame"] > header[data-top-bar="desktop"] {
+	--app-region: initial;
+	position: absolute;
+	inset-block-start: var(--titlebar-area-y, 0px);
+	inset-inline: 0;
+	block-size: var(--titlebar-area-height, 44px);
+	min-block-size: 0;
+	margin-block-start: 0;
+	border-block-end: none;
+	background: none;
+	pointer-events: none;
+}
+
+:root[style*="--titlebar-area-height"]:has([data-coding-app]) [class$="_chrome_frame"] > header[data-top-bar="desktop"] > [data-title-bar-slot] {
+	pointer-events: auto;
+}
+
+:root[style*="--titlebar-area-height"]:has([data-coding-app]) aside[data-coding-sidebar] {
+	padding-block-start: calc(var(--titlebar-area-y, 0px) + var(--titlebar-area-height, 0px) + 4px);
+}
+
+:root[style*="--titlebar-area-height"]:has([data-coding-app]) [data-coding-session] [data-pane-tabs] {
+	--app-region: drag;
+}
+
+/* -----------------------------------------------------------------------------------------------
+ * The coding app: the rail on the grey, the session in white cards with its tabs as pills above them.
+ * Scoped on the session frame (`data-coding-session`, always on it); never on `data-coding-area`, which is only set
+ * while the area holds the focus.
+ * --------------------------------------------------------------------------------------------- */
+
+aside[data-coding-sidebar],
+aside[data-coding-sidebar] + [data-coding-splitter] {
+	background: var(--herdr-window);
+	border-inline-end-color: transparent;
+}
+
+/* The rail's rows and controls a little shorter than Elanor's medium control. */
+aside[data-coding-sidebar] {
+	--semantic-dimension-size-medium: 30px;
+}
+
+/* The main area: the grey with a gutter on three sides (a desktop: on a phone the session is the whole width). */
+[data-coding-app="desktop"] > main {
+	background: var(--herdr-window);
+	padding-inline: calc(var(--herdr-gutter) - 2px) var(--herdr-gutter);
+	padding-block-end: var(--herdr-gutter);
+}
+
+[data-coding-app="phone"] > main {
+	background: var(--herdr-window);
+}
+
+/* Every pane is a card. */
+[data-coding-session] [data-pane-body] {
+	background: var(--herdr-card);
+	border: 1px solid var(--herdr-line);
+	border-radius: var(--herdr-radius-card);
+	overflow: clip;
+}
+
+/* The bands of tabs sit on the grey between the cards: no fill, no hairline at their foot, a breath above the card. */
+[data-coding-session] [data-pane-tabs] {
+	background: transparent;
+	margin-block-end: 4px;
+	--tab-height: 34px;
+}
+
+[data-coding-session] [data-pane-tabs]::after {
+	border-block-end-color: transparent;
+}
+
+/* Tabs as pills: the one in use a white pill with a hairline and a soft shadow, the others quiet until hovered. The
+ * editor-like hairlines along each tab go. */
+[data-coding-session] [data-pane-tab] {
+	block-size: 30px;
+	margin-block: 2px;
+	border-radius: var(--herdr-radius-pill);
+	color: var(--semantic-color-text-secondary);
+}
+
+[data-coding-session] [data-pane-tab]::before {
+	border: 0;
+}
+
+[data-coding-session] [data-pane-tab][data-active] {
+	background: var(--herdr-card);
+	box-shadow:
+		0 0 0 1px var(--herdr-line),
+		0 1px 2px rgb(28 28 26 / 0.04);
+	color: var(--semantic-color-text-primary);
+}
+
+[data-coding-session] [data-pane-tab][data-active]::before {
+	border: 0;
+}
+
+@media (hover: hover) {
+	[data-coding-session] [data-pane-tab]:not([data-active]):hover {
+		background: var(--semantic-color-background-fill-ghost-neutral-hover);
+		color: var(--semantic-color-text-primary);
+	}
+}
+
+/* The split dividers between two cards: the gap is the window's, so no line. */
+[data-coding-session] [data-pane-divider] {
+	background: transparent;
+}
+
+/* -----------------------------------------------------------------------------------------------
+ * The rail's tree: a guide under each open place's icon column, a tick from it to each row below, as Herdr's agents
+ * tree. The coding rail publishes a nested level's depth as `--rail-depth` on the level's wrapper (an inline style), its
+ * step as `--rail-step` and the rows' start as `--rail-row-start`, both inherited; the parent's icon column stands one
+ * step back from its children's.
+ * --------------------------------------------------------------------------------------------- */
+
+div[style*="--rail-depth"] {
+	position: relative;
+}
+
+div[style*="--rail-depth"]::before {
+	content: "";
+	position: absolute;
+	inset-block: 0;
+	inset-inline-start: calc(
+		var(--rail-row-start) + (var(--rail-depth) - 1) * var(--rail-step) + var(--semantic-dimension-size-icon) / 2
+	);
+	border-inline-start: 1px solid var(--herdr-line-strong);
+	pointer-events: none;
+}
+
+div[style*="--rail-depth"] > [data-coding-level] > :first-child > [data-coding-item] {
+	position: relative;
+}
+
+div[style*="--rail-depth"] > [data-coding-level] > :first-child > [data-coding-item]::before {
+	content: "";
+	position: absolute;
+	inset-block-start: 50%;
+	inset-inline-start: calc(
+		var(--rail-row-start) + (var(--rail-depth) - 1) * var(--rail-step) + var(--semantic-dimension-size-icon) / 2
+	);
+	inline-size: calc(var(--rail-step) - var(--semantic-dimension-size-icon) / 2 - 2px);
+	border-block-start: 1px solid var(--herdr-line-strong);
+	z-index: 1;
+	pointer-events: none;
+}
+
+/* Rows a touch rounder, as the pills (the rail's row and its New button: the coding module's `line` and `top`). */
+aside[data-coding-sidebar] :is([class$="_coding_line"], [class$="_coding_top"]) {
+	border-radius: var(--herdr-radius-pill);
+}

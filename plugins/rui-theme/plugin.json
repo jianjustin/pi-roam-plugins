@@ -1,0 +1,8 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "rui.theme",
+  "version": "0.1.0",
+  "title": "rui-theme",
+  "description": "Warm light and dark themes and a Coding sidebar that shows projects, sessions and their subagents.",
+  "requires": ["pi.coding", "pi.subagents"]
+}
