@@ -6,6 +6,7 @@
 | --- | --- |
 | [rui-theme](plugins/rui-theme/README.md) | 浅深色主题、自适应标题栏、左侧项目树和会话内的子智能体入口 |
 | [rui-bots](plugins/rui-bots/README.md) | 弹窗创建 Bot，左栏管理会话，首条消息自动命名，独立会话和项目分别授权记忆 |
+| [rui-learning](plugins/rui-learning/README.md) | Learning 应用：和 AI 定课、按节上课、里程碑解锁章节、进度持久化可续学 |
 
 ## 本地开发
 
