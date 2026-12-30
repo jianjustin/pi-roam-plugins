@@ -76,6 +76,35 @@ test("首发标题相同，不复用其他新会话的关联记录", async () =>
   });
   assert.equal(session, "next");
 });
+test("左栏已恢复或首发响应丢失后，同一草稿重发前重新核验并复用原会话", async () => {
+  const state: Snapshot = {
+    version: 1,
+    bots: [
+      { id: "b", main: "b", archived: false, role: "", name: "助手", notes: [], tasks: [], projects: [] },
+    ],
+  };
+  const request = { name: "新会话", id: "b", draftId: "same" };
+  const original = "original" as WorkspaceId;
+  const memory = new Map();
+  const save = async (next: Snapshot) => {
+    Object.assign(state, next);
+  };
+  const verify = async (id: WorkspaceId) => assert.equal(id, original);
+  await linkSession(state, request, memory, { create: async () => original, verify, save });
+  const create = async () => assert.fail("重复创建");
+  await assert.rejects(
+    linkSession(state, request, memory, {
+      create,
+      verify: async () => {
+        throw new Error("已失权");
+      },
+      save,
+    }),
+    /已失权/,
+  );
+  assert.equal(await linkSession(state, request, memory, { create, verify, save }), original);
+  assert.equal(state.bots[0]?.tasks.length, 1);
+});
 test("连续两次写入失败时，当前服务仍保留原会话供重试", async () => {
   const state = { version: 0, bots: [] };
   const request = { name: "助手", role: "职责" };

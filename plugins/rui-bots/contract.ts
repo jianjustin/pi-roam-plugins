@@ -31,13 +31,13 @@ const fields = {
   projects: arr(str()),
   notes: arr(obj({ text: str({ min: 1, max: 2000 }), independent: opt(bool()), projects: arr(str()) })),
 };
+const draftId = opt(str({ min: 1, max: 80 }));
 const record = obj({
   ...fields,
   id: str(),
   main: str(),
-  tasks: arr(obj({ session: str(), project: str() })),
+  tasks: arr(obj({ session: str(), project: str(), draftId })),
 });
-const draftId = opt(str({ min: 1, max: 80 }));
 const pending = obj({
   draftId,
   session: WorkspaceId,

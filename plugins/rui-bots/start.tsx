@@ -4,6 +4,8 @@ import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import type { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import {
   plugin,
+  slotOf,
+  useHost,
   useHeld,
   useLinks,
   usePageSlot,
@@ -26,8 +28,18 @@ import { privateLink } from "./list.ts";
 import type { Bot } from "./policy.ts";
 import styles from "./start.module.css";
 
-type Intent = { id: WorkspaceId; root: WorkspaceId; path: string; screen?: string };
-const draft = plugin("rui.bots").pageSlot<Intent | undefined>("draft", { initial: undefined });
+type Intent = { id: WorkspaceId; root: WorkspaceId; path: string };
+const web = plugin("rui.bots");
+const draft = web.pageSlot<Intent | undefined>("draft", { initial: undefined });
+// Match the native composer's per-person, per-device lifetime without copying any text.
+const attempt = web.pageSlot<string>("attempt", {
+  initial: "",
+  stored: {
+    version: 1,
+    evict: "last",
+    parse: (value) => (typeof value === "string" && value.length <= 80 ? value : undefined),
+  },
+});
 const filter = { makes: SessionWorkspace };
 const snapshot = ["snapshot"] as const;
 export function useNewChat() {
@@ -53,22 +65,22 @@ export function useNewChat() {
 // Keep the built-in start screen mounted (and its ordinary draft intact). Only
 // the explicitly opened history entry hosts a second, Bot-scoped Composer.
 export function StartSlot({ where }: ComposerButtonProps) {
-  const [intent, setDraft] = usePageSlot(draft);
-  const screen = useScreenId();
+  const [arrival, setArrival] = usePageSlot(draft);
+  const [saved, saveScreen] = usePageSlot(draft, useScreenId());
+  const intent = saved ?? arrival;
   const anchor = useRef<HTMLSpanElement>(null);
   const [container, setContainer] = useState<HTMLElement | null>(null);
-  const matches =
-    intent &&
-    !where.session &&
-    location.pathname.endsWith(intent.path) &&
-    (!intent.screen || intent.screen === screen);
+  const matches = intent && !where.session && location.pathname.endsWith(intent.path);
   useLayoutEffect(() => {
     if (!matches) return;
     const el = anchor.current?.closest<HTMLElement>("[data-coding-start]");
     if (!el) return;
-    if (!intent.screen) setDraft({ ...intent, screen });
+    if (!saved) {
+      saveScreen(intent);
+      setArrival(undefined);
+    }
     setContainer(el);
-  }, [matches, intent, screen, setDraft]);
+  }, [matches, intent, saved, saveScreen, setArrival]);
   if (!matches) return null;
   return (
     <>
@@ -146,7 +158,8 @@ function FirstMessage({
   const links = useLinks();
   const box = useRef<HTMLDivElement>(null);
   const busy = useRef(false);
-  const [draftId] = useState(() => uuidv7());
+  const draftKey = `rui.bots/${bot.id}/${workspace}`;
+  const retry = slotOf(useHost(), attempt, draftKey);
   const [sending, setSending] = useState(false);
   const active = useRef(true);
   useLayoutEffect(() => {
@@ -162,6 +175,9 @@ function FirstMessage({
     if (!handOver || busy.current) throw new Error("请等待上一条消息发送完成。");
     if (project && !selected) throw new Error("所选项目不可用，请重新选择。");
     if (!model) throw new Error("请先选择已授权的模型。草稿已保留。");
+    if (!retry.ready()) throw new Error("草稿正在恢复，请稍后重试。");
+    const draftId = retry.read() || uuidv7();
+    retry.set(draftId);
     busy.current = true;
     setSending(true);
     try {
@@ -177,6 +193,7 @@ function FirstMessage({
         ctx,
       );
       handOver(sessionOf(session));
+      retry.remove();
       if (active.current) links.open({ kind: "workspace", workspace: session });
     } catch (error) {
       busy.current = false;
@@ -217,7 +234,7 @@ function FirstMessage({
         <div ref={box}>
           <Composer
             key={workspace}
-            draft={`rui.bots/${bot.id}/${workspace}`}
+            draft={draftKey}
             where={where}
             location={project ? undefined : null}
             send={send}

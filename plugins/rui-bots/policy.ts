@@ -1,5 +1,5 @@
 export type Note = { text: string; projects: string[]; independent?: boolean | undefined };
-export type Task = { session: string; project: string };
+export type Task = { session: string; project: string; draftId?: string | undefined };
 export type Bot = {
   id: string;
   main: string;

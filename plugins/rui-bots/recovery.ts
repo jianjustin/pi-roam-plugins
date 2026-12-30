@@ -30,9 +30,23 @@ export async function linkSession(
   const bot = next.bots.find((b) => b.id === id);
   if (id && (!bot || bot.archived || (project && !bot.projects.includes(project))))
     throw new Error("任务未获授权");
+  // The recovery button or an earlier request may already have linked this draft.
+  if (request.draftId) {
+    const linked = bot?.tasks.find((t) => t.draftId === request.draftId && t.project === (project ?? ""));
+    if (linked) {
+      const existing = linked.session as WorkspaceId;
+      await actions.verify(existing);
+      return existing;
+    }
+  }
   if (prior) await actions.verify(prior.session);
   const session = prior?.session ?? (await actions.create());
-  if (bot) bot.tasks.unshift({ session, project: project ?? "" });
+  if (bot)
+    bot.tasks.unshift({
+      session,
+      project: project ?? "",
+      ...(request.draftId ? { draftId: request.draftId } : {}),
+    });
   else
     next.bots.push({
       id: session,
