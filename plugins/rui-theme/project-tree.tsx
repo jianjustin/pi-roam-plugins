@@ -76,21 +76,26 @@ function PlaceItem({ row, model }: { readonly row: WorkspaceRow; readonly model:
   );
 }
 
-export function SessionItem({ row, model }: { readonly row: WorkspaceRow; readonly model: RailModel }) {
-  const [expanded, setExpanded] = useState(false);
+export function SessionItem({ row, model, botExpanded }: {
+  readonly row: WorkspaceRow;
+  readonly model: RailModel;
+  readonly botExpanded?: boolean | undefined;
+}) {
+  const [open, setOpen] = useState(false);
+  const expanded = botExpanded ?? open;
   const panel = useId();
 
   return (
     <SideNavigation.Item data-rui-session={row.workspace}>
       <div className={styles.sessionLine}>
         <RailRowView row={row} model={model} />
-        {row.presence.kind === "present" && (
+        {botExpanded === undefined && row.presence.kind === "present" && (
           <button
             aria-controls={expanded ? panel : undefined}
             aria-expanded={expanded}
             aria-label={`${row.name}的子智能体`}
             className={styles.disclosure}
-            onClick={() => setExpanded(!expanded)}
+            onClick={() => setOpen(!expanded)}
             title={expanded ? "收起子智能体" : "展开子智能体"}
             type="button"
           >
@@ -102,14 +107,14 @@ export function SessionItem({ row, model }: { readonly row: WorkspaceRow; readon
       </div>
       {expanded && row.presence.kind === "present" && (
         <div id={panel} className={styles.branch}>
-          <Subagents workspace={row.workspace} />
+          <Subagents workspace={row.workspace} hideEmpty={botExpanded !== undefined} />
         </div>
       )}
     </SideNavigation.Item>
   );
 }
 
-function Subagents({ workspace }: { readonly workspace: WorkspaceId }) {
+function Subagents({ workspace, hideEmpty }: { readonly workspace: WorkspaceId; readonly hideEmpty: boolean }) {
   const agent = useSessionAgent(sessionOf(workspace), ["subagents"]);
   const links = useLinks();
 
@@ -121,7 +126,7 @@ function Subagents({ workspace }: { readonly workspace: WorkspaceId }) {
     );
   if (agent.kind !== "ready") return <p className={styles.hint}>无法查看子智能体</p>;
   const subagents = agent.held.data.subagents.rows;
-  if (subagents.length === 0) return <p className={styles.hint}>暂无子智能体</p>;
+  if (subagents.length === 0) return hideEmpty ? null : <p className={styles.hint}>暂无子智能体</p>;
 
   return (
     <ul className={styles.helpers} aria-label="子智能体">

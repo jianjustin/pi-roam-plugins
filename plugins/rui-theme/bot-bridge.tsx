@@ -5,7 +5,11 @@ import { useMemo, useState, type ReactNode } from "react";
 import { SessionItem, ShownBots } from "./project-tree.tsx";
 import styles from "./rail.module.css";
 
-type RowProps = { row: Extract<RailRow, { kind: "workspace" }>; model: RailModel };
+type RowProps = {
+  row: Extract<RailRow, { kind: "workspace" }>;
+  model: RailModel;
+  botExpanded?: boolean | undefined;
+};
 function BotRow(props: RowProps) {
   return (
     <SideNavigation.Root>

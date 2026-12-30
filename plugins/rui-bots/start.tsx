@@ -3,6 +3,7 @@ import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import type { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import {
+  navigate,
   plugin,
   slotOf,
   useHost,
@@ -53,6 +54,8 @@ export function useNewChat() {
     if (location.pathname.endsWith(path)) {
       const editor = document.querySelector<HTMLElement>("[data-rui-start] [contenteditable=true]");
       if (editor) {
+        // Revisiting the resolved screen closes the phone rail's sheet without replacing the draft.
+        if (document.querySelector("[data-coding-drawer]")) navigate(location.pathname + location.search);
         editor.focus();
         return;
       }

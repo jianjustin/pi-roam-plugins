@@ -1,6 +1,7 @@
 .rail {
   min-width: 0;
-  padding: 8px 10px 12px;
+  padding: 8px 12px 12px;
+  font-size: 0.875rem;
   color: var(--semantic-color-text-primary);
 }
 
@@ -8,7 +9,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
 }
 
 .actions :global([data-command-menu-button]) {
@@ -27,14 +28,15 @@
 }
 
 .newButton {
-  text-align: start;
-  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
   min-height: 32px;
 }
 
-.newButton span {
-  display: inline-block;
-  margin-inline-end: 6px;
+.newButton svg {
+  color: var(--semantic-color-icon-secondary);
 }
 
 .newButton:hover,
@@ -51,13 +53,13 @@
 }
 
 .section + .section {
-  margin-top: 12px;
+  margin-top: 16px;
 }
 
 .heading {
   color: var(--semantic-color-text-secondary);
   font-size: 0.75rem;
-  font-weight: 650;
+  font-weight: 550;
   margin: 0 0 4px;
   padding-inline: 8px;
 }
@@ -69,7 +71,7 @@
 }
 
 .branch {
-  border-inline-start: 1px solid var(--herdr-line-strong);
+  border-inline-start: 1px solid var(--semantic-color-border-secondary);
   margin-inline-start: 12px;
   padding-inline-start: 7px;
   min-width: 0;
@@ -136,7 +138,7 @@
 }
 
 .dot[data-state="busy"] {
-  background: var(--semantic-color-background-fill-primary-positive);
+  background: var(--semantic-color-text-information);
 }
 
 .dot[data-state="failed"] {
@@ -148,7 +150,7 @@
 }
 
 .status {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--semantic-color-text-secondary);
   white-space: nowrap;
 }

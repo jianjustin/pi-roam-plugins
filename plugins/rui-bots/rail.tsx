@@ -22,7 +22,10 @@ import styles from "./rail.module.css";
 type Row = SelectionRow<WorkspaceId>;
 type NativeRow = Extract<RailRow, { kind: "workspace" }>;
 const Bridge = namedContext<
-  | { Row: ComponentType<{ row: NativeRow; model: RailModel }>; register: (id: string) => () => void }
+  | {
+      Row: ComponentType<{ row: NativeRow; model: RailModel; botExpanded?: boolean | undefined }>;
+      register: (id: string) => () => void;
+    }
   | undefined
 >("rui.theme.bot-rows", undefined);
 function Jump({
@@ -31,12 +34,14 @@ function Jump({
   name,
   unread = 0,
   visible = true,
+  botExpanded,
 }: {
   model: RailModel;
   row: Row;
   name?: string;
   unread?: number;
   visible?: boolean;
+  botExpanded?: boolean;
 }) {
   const bridge = useContext(Bridge);
   const links = useLinks();
@@ -61,7 +66,7 @@ function Jump({
   if (bridge)
     return (
       <div className={styles.native} data-bot-session={row.row}>
-        <bridge.Row model={model} row={native} />
+        <bridge.Row model={model} row={native} botExpanded={botExpanded} />
         {unread > 0 && <span className={styles.badge}>{unread} 未读</span>}
       </div>
     );
@@ -92,6 +97,42 @@ function Jump({
     </button>
   );
 }
+function BotActions({ name, expanded, onStart, onToggle }: {
+  name: string;
+  expanded: boolean;
+  onStart: (() => void) | undefined;
+  onToggle: () => void;
+}) {
+  return (
+    <>
+      <button
+        type="button"
+        className={styles.icon}
+        aria-label={`为${name}新建会话`}
+        title="新会话"
+        disabled={!onStart}
+        onClick={onStart}
+      >
+        <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <path d="M3 8h10M8 3v10" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        className={styles.icon}
+        aria-label={`${name}的会话`}
+        title={expanded ? "收起会话和子智能体" : "展开会话和子智能体"}
+        aria-expanded={expanded}
+        onClick={onToggle}
+      >
+        <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <path d="m6 4 4 4-4 4" />
+        </svg>
+      </button>
+    </>
+  );
+}
+
 const read = ["snapshot"] as const;
 const filter = { makes: SessionWorkspace };
 export function BotRail({ model }: { model: RailModel }) {
@@ -213,25 +254,13 @@ export function BotRail({ model }: { model: RailModel }) {
               const show = expanded.includes(bot.id);
               return (
                 <div key={bot.id}>
-                  <div className={styles.line}>
-                    {!archives && (
-                      <button
-                        type="button"
-                        className={styles.icon}
-                        aria-label={`${bot.name}的会话`}
-                        aria-expanded={show}
-                        onClick={() =>
-                          setExpanded(show ? expanded.filter((x) => x !== bot.id) : [...expanded, bot.id])
-                        }
-                      >
-                        {show ? "▾" : "▸"}
-                      </button>
-                    )}
+                  <div className={styles.line} data-bot-main="">
                     {main && !archives ? (
                       <Jump
                         model={model}
                         row={main}
                         name={bot.name}
+                        botExpanded={show && !folded}
                         unread={tasks.filter((t) => markOf(t) === "unread").length}
                       />
                     ) : (
@@ -239,6 +268,19 @@ export function BotRail({ model }: { model: RailModel }) {
                         {bot.name}
                         {!archives && (sessions.kind === "loading" ? " · 加载中" : " · 不可用")}
                       </span>
+                    )}
+                    {!archives && (
+                      <BotActions
+                        name={bot.name}
+                        expanded={show}
+                        onStart={main ? () => {
+                          if (!show) setExpanded([...expanded, bot.id]);
+                          startChat(main.row, root);
+                        } : undefined}
+                        onToggle={() =>
+                          setExpanded(show ? expanded.filter((x) => x !== bot.id) : [...expanded, bot.id])
+                        }
+                      />
                     )}
                     <button
                       type="button"
@@ -253,17 +295,10 @@ export function BotRail({ model }: { model: RailModel }) {
                   </div>
                   {!archives && (
                     <div className={styles.tasks} hidden={!show}>
-                      <button
-                        type="button"
-                        className={styles.muted}
-                        disabled={!main}
-                        onClick={() => startChat(bot.main as WorkspaceId, root)}
-                      >
-                        ＋ 新会话
-                      </button>
                       {tasks.map((row) => (
                         <Jump key={row.row} model={model} row={row} visible={show && !folded} />
                       ))}
+                      {!bot.tasks.length && <p className={styles.hint}>暂无会话</p>}
                       {tasks.length < bot.tasks.length && (
                         <p className={styles.hint}>部分会话未加载或不可用</p>
                       )}

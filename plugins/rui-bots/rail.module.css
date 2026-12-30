@@ -14,6 +14,18 @@
   align-items: center;
   gap: 2px;
 }
+[data-bot-main] > .native {
+  align-self: flex-start;
+}
+[data-bot-main]:has(.native) > .icon {
+  align-self: flex-start;
+}
+[data-bot-main] .icon[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+[data-bot-main] > .hint {
+  flex: 1;
+}
 .native {
   flex: 1;
   min-width: 0;
@@ -62,6 +74,7 @@
 .bots .icon {
   justify-content: center;
   width: 26px;
+  flex: none;
   padding-inline: 0;
 }
 .face {
@@ -80,6 +93,7 @@
   border-inline-start: 1px solid color-mix(in srgb, currentColor 16%, transparent);
   padding-inline-start: 10px;
 }
+.tasks:empty { display: none; }
 .tasks > button {
   width: 100%;
   font-size: 0.82rem;

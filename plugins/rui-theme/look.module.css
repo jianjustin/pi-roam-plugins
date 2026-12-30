@@ -1,560 +1,281 @@
-/* rui-theme, first version: the window in a warm light grey, the work in white rounded cards, pill tabs on the grey
- * above them, a compact rail with tree guides, violet as the primary with teal and gold as the other two accents.
- *
- * Two kinds of rules, in this order:
- *  1. Elanor's tokens (`--semantic-*`) on `:root`, light and dark: every built-in control and view draws with these and
- *     nothing else, so the palette, the shape and the type change everywhere from here. Unlayered, so they win over the
- *     brand's tokens (which sit in Elanor's layer) whatever the order of the stylesheets.
- *  2. The few structural rules Herdr's look needs that no token carries: the grey window against the white cards, the
- *     pills, the rail's tree guides. They hook only on what is not hashed: elements, the `data-*` attributes the
- *     built-ins put on their roots (`data-coding-app`, `data-coding-sidebar`, `data-pane-tab`, ...) and the custom
- *     properties the coding rail publishes (`--rail-depth`, `--rail-step`, `--rail-row-start`), plus the page-scoped
- *     class suffix of the chrome's frame (`_chrome_frame`, the page host's naming). Nothing here changes a layout box
- *     except the main area's gutter around the cards.
- *
- * This file is a CSS module only so the page host bundles and serves it (the page's CSP allows no other stylesheet);
- * it declares no class. */
-
+/* Keep Pi's status colours and text-size preference. Only surfaces and emphasis change. */
 :root {
-	/* The look's own values. */
-	--herdr-window: #f3f3f1;
-	--herdr-card: #ffffff;
-	--herdr-line: #e4e4e1;
-	--herdr-line-strong: #cfcfcb;
-	--herdr-violet: #7c4dff;
-	--herdr-teal: #139a8c;
-	--herdr-gold: #c08a1e;
-	--herdr-gutter: 10px;
-	--herdr-radius-card: 12px;
-	--herdr-radius-pill: 8px;
-
-	/* Surfaces: content white, popovers and bands a step off. */
-	--semantic-color-background-canvas: #ffffff;
-	--semantic-color-background-surface: #f6f6f4;
-	--semantic-color-background-fill-secondary: #efefec;
-	--semantic-color-background-fill-secondary-hover: #e9e9e6;
-	--semantic-color-background-fill-secondary-active: #e2e2df;
-	--semantic-color-background-fill-ghost-neutral-hover: rgb(28 28 26 / 0.06);
-	--semantic-color-background-fill-ghost-neutral-active: rgb(28 28 26 / 0.1);
-	--semantic-color-background-fill-ghost-hover: rgb(124 77 255 / 0.08);
-	--semantic-color-background-fill-ghost-active: rgb(124 77 255 / 0.14);
-	--semantic-color-background-skeleton: #ececea;
-	--semantic-color-background-activity: rgb(28 28 26 / 0.04);
-
-	/* Primary: violet. Selected: a lavender chip, as Herdr's chosen option. */
-	--semantic-color-background-fill-primary: #7c4dff;
-	--semantic-color-background-fill-primary-hover: #6f42f0;
-	--semantic-color-background-fill-primary-active: #6539e3;
-	--semantic-color-background-fill-selected: #ece5f8;
-	--semantic-color-background-fill-selected-hover: #e3d9f5;
-	--semantic-color-background-fill-selected-active: #d9cdf0;
-	--semantic-color-background-fill-inverse: #262624;
-	--semantic-color-background-fill-inverse-hover: #333330;
-	--semantic-color-background-fill-inverse-active: #1d1d1b;
-
-	/* Information: a blue-violet; positive: teal; warning: gold; negative: a soft red. */
-	--semantic-color-background-fill-primary-information: #5f6fe8;
-	--semantic-color-background-fill-primary-information-hover: #5563dc;
-	--semantic-color-background-fill-primary-information-active: #4c58cc;
-	--semantic-color-background-fill-primary-positive: #139a8c;
-	--semantic-color-background-fill-primary-positive-hover: #108a7d;
-	--semantic-color-background-fill-primary-positive-active: #0d7a6f;
-	--semantic-color-background-fill-primary-warning: #c08a1e;
-	--semantic-color-background-fill-primary-warning-hover: #ad7b17;
-	--semantic-color-background-fill-primary-warning-active: #9a6d10;
-	--semantic-color-background-fill-primary-negative: #d64545;
-	--semantic-color-background-fill-primary-negative-hover: #c43d3d;
-	--semantic-color-background-fill-primary-negative-active: #b03636;
-	--semantic-color-background-fill-secondary-information: #e9ebfb;
-	--semantic-color-background-fill-secondary-information-hover: #dde1f8;
-	--semantic-color-background-fill-secondary-information-active: #d1d7f4;
-	--semantic-color-background-fill-secondary-positive: #e3f3f0;
-	--semantic-color-background-fill-secondary-positive-hover: #d5ece8;
-	--semantic-color-background-fill-secondary-positive-active: #c6e4df;
-	--semantic-color-background-fill-secondary-warning: #f7eeda;
-	--semantic-color-background-fill-secondary-warning-hover: #f2e5c8;
-	--semantic-color-background-fill-secondary-warning-active: #ecdcb4;
-	--semantic-color-background-fill-secondary-negative: #fae6e5;
-	--semantic-color-background-fill-secondary-negative-hover: #f5d7d5;
-	--semantic-color-background-fill-secondary-negative-active: #efc7c5;
-	--semantic-color-background-fill-ghost-information-hover: rgb(95 111 232 / 0.08);
-	--semantic-color-background-fill-ghost-information-active: rgb(95 111 232 / 0.14);
-	--semantic-color-background-fill-ghost-positive-hover: rgb(19 154 140 / 0.08);
-	--semantic-color-background-fill-ghost-positive-active: rgb(19 154 140 / 0.14);
-	--semantic-color-background-fill-ghost-warning-hover: rgb(192 138 30 / 0.08);
-	--semantic-color-background-fill-ghost-warning-active: rgb(192 138 30 / 0.14);
-	--semantic-color-background-fill-ghost-negative-hover: rgb(214 69 69 / 0.08);
-	--semantic-color-background-fill-ghost-negative-active: rgb(214 69 69 / 0.14);
-
-	/* Lines. */
-	--semantic-color-border-primary: #cfcfcb;
-	--semantic-color-border-secondary: #e4e4e1;
-	--semantic-color-border-edge: rgb(28 28 26 / 0.12);
-	--semantic-color-border-information: #5f6fe8;
-	--semantic-color-border-positive: #139a8c;
-	--semantic-color-border-warning: #c08a1e;
-	--semantic-color-border-negative: #d64545;
-
-	/* Focus. */
-	--semantic-color-focus-ring: #7c4dff;
-	--semantic-color-focus-halo: rgb(124 77 255 / 0.25);
-	--semantic-color-focus-ring-negative: #d64545;
-	--semantic-color-focus-halo-negative: rgb(214 69 69 / 0.3);
-	--semantic-color-focus-ring-positive: #139a8c;
-	--semantic-color-focus-ring-warning: #c08a1e;
-
-	/* Text. */
-	--semantic-color-text-primary: #1d1d1b;
-	--semantic-color-text-secondary: #6b6b68;
-	--semantic-color-text-tertiary: #9a9a96;
-	--semantic-color-text-link: #7a3fb8;
-	--semantic-color-text-information: #4d5fd6;
-	--semantic-color-text-positive: #0f7f73;
-	--semantic-color-text-warning: #9a6d10;
-	--semantic-color-text-negative: #c23b3b;
-	--semantic-color-text-on-primary-fill: #ffffff;
-	--semantic-color-text-on-secondary-fill: #1d1d1b;
-	--semantic-color-text-on-selected-fill: #3b2a63;
-	--semantic-color-text-on-inverse-fill: #ffffff;
-
-	/* Icons. */
-	--semantic-color-icon-primary: #1d1d1b;
-	--semantic-color-icon-secondary: #6b6b68;
-	--semantic-color-icon-link: #7a3fb8;
-	--semantic-color-icon-information: #4d5fd6;
-	--semantic-color-icon-positive: #0f7f73;
-	--semantic-color-icon-warning: #9a6d10;
-	--semantic-color-icon-negative: #c23b3b;
-	--semantic-color-icon-on-primary-fill: #ffffff;
-	--semantic-color-icon-on-secondary-fill: #1d1d1b;
-	--semantic-color-icon-on-selected-fill: #3b2a63;
-	--semantic-color-icon-on-inverse-fill: #ffffff;
-
-	/* Shadows: soft, like a card lifted a little. */
-	--semantic-shadow-popup: 0 8px 24px rgb(28 28 26 / 0.08), 0 1px 2px rgb(28 28 26 / 0.06);
-	--semantic-shadow-sticky: 0 1px 0 rgb(28 28 26 / 0.06);
-
-	/* Shape: a little rounder than Elanor's default, the cards rounder still (below). */
-	--semantic-dimension-radius-small: 6px;
-	--semantic-dimension-radius-medium: 8px;
-	--semantic-dimension-radius-large: 12px;
-
-	/* Type: no serif anywhere, as Herdr; CJK falls back to the system's. */
-	--semantic-font-family-ui: "Niphra Sans", "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
-		"Noto Sans CJK SC", Arial, sans-serif;
-	--semantic-font-family-prose: "Niphra Sans", "Helvetica Neue", "PingFang SC", "Hiragino Sans GB",
-		"Microsoft YaHei", "Noto Sans CJK SC", Arial, sans-serif;
+  color-scheme: light;
+  --rui-window: #f5f5f7;
+  --rui-sheet: #fff;
+  --rui-elevated: #f7f7f9;
+  --rui-soft: #f0f1f4;
+  --rui-hover: #eaeaf0;
+  --rui-selected: #e3e4ee;
+  --rui-line: #e3e4e9;
+  --rui-edge: #cfd0d8;
+  --rui-text: #202126;
+  --rui-muted: #656975;
+  --rui-link: #5159c0;
+  --rui-focus: #6168d7;
+  --rui-button: #545bc4;
 }
 
-/* Dark, chosen: the same look with a charcoal window and graphite cards. */
+/* Match the host's explicit and system scheme selectors. */
+:root[data-color-scheme], :root:not([data-color-scheme]) {
+  --semantic-color-background-canvas: var(--rui-sheet);
+  --semantic-color-background-surface: var(--rui-elevated);
+  --semantic-color-background-fill-secondary: var(--rui-soft);
+  --semantic-color-background-fill-secondary-hover: var(--rui-hover);
+  --semantic-color-background-fill-secondary-active: var(--rui-selected);
+  --semantic-color-background-fill-ghost-neutral-hover: var(--rui-hover);
+  --semantic-color-background-fill-ghost-neutral-active: var(--rui-selected);
+  --semantic-color-background-fill-ghost-hover: var(--rui-hover);
+  --semantic-color-background-fill-ghost-active: var(--rui-selected);
+  --semantic-color-background-fill-primary: var(--rui-button);
+  --semantic-color-background-fill-primary-hover: #4950b4;
+  --semantic-color-background-fill-primary-active: #4249a9;
+  --semantic-color-background-fill-selected: var(--rui-selected);
+  --semantic-color-background-fill-selected-hover: var(--rui-edge);
+  --semantic-color-background-fill-selected-active: var(--rui-edge);
+  --semantic-color-background-fill-inverse: var(--rui-text);
+  --semantic-color-background-activity: var(--rui-soft);
+  --semantic-color-background-skeleton: var(--rui-soft);
+  --semantic-color-border-primary: var(--rui-edge);
+  --semantic-color-border-secondary: var(--rui-line);
+  --semantic-color-border-edge: var(--rui-line);
+  --semantic-color-focus-ring: var(--rui-focus);
+  --semantic-color-focus-halo: rgb(108 115 227 / 22%);
+  --semantic-color-text-primary: var(--rui-text);
+  --semantic-color-text-secondary: var(--rui-muted);
+  --semantic-color-text-link: var(--rui-link);
+  --semantic-color-text-information: var(--rui-link);
+  --semantic-color-text-on-primary-fill: #fff;
+  --semantic-color-text-on-inverse-fill: var(--rui-sheet);
+  --semantic-color-text-on-secondary-fill: var(--rui-text);
+  --semantic-color-text-on-selected-fill: var(--rui-text);
+  --semantic-color-icon-primary: var(--rui-text);
+  --semantic-color-icon-secondary: var(--rui-muted);
+  --semantic-color-icon-link: var(--rui-link);
+  --semantic-color-icon-information: var(--rui-link);
+  --semantic-color-icon-on-primary-fill: #fff;
+  --semantic-color-icon-on-secondary-fill: var(--rui-text);
+  --semantic-color-icon-on-selected-fill: var(--rui-text);
+  --semantic-color-icon-on-inverse-fill: var(--rui-sheet);
+  --semantic-shadow-popup: 0 6px 20px rgb(10 10 20 / 9%), 0 1px 2px rgb(10 10 20 / 6%);
+  --semantic-dimension-radius-small: 6px;
+  --semantic-dimension-radius-medium: 8px;
+  --semantic-dimension-radius-large: 12px;
+  --semantic-font-family-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", system-ui, sans-serif;
+  --semantic-font-family-prose: var(--semantic-font-family-ui);
+}
+
 :root[data-color-scheme="dark"] {
-	--herdr-window: #1c1c1b;
-	--herdr-card: #242423;
-	--herdr-line: #383836;
-	--herdr-line-strong: #4e4e4b;
-	--herdr-violet: #9b7bff;
-	--herdr-teal: #3fb8a9;
-	--herdr-gold: #d9a441;
-
-	--semantic-color-background-canvas: #242423;
-	--semantic-color-background-surface: #2b2b2a;
-	--semantic-color-background-fill-secondary: #323231;
-	--semantic-color-background-fill-secondary-hover: #383837;
-	--semantic-color-background-fill-secondary-active: #3e3e3d;
-	--semantic-color-background-fill-ghost-neutral-hover: rgb(255 255 255 / 0.06);
-	--semantic-color-background-fill-ghost-neutral-active: rgb(255 255 255 / 0.1);
-	--semantic-color-background-fill-ghost-hover: rgb(155 123 255 / 0.1);
-	--semantic-color-background-fill-ghost-active: rgb(155 123 255 / 0.16);
-	--semantic-color-background-skeleton: #2e2e2d;
-	--semantic-color-background-activity: rgb(255 255 255 / 0.05);
-
-	--semantic-color-background-fill-primary: #9b7bff;
-	--semantic-color-background-fill-primary-hover: #a98cff;
-	--semantic-color-background-fill-primary-active: #8d6cf5;
-	--semantic-color-background-fill-selected: #3a2f5a;
-	--semantic-color-background-fill-selected-hover: #443868;
-	--semantic-color-background-fill-selected-active: #4e4075;
-	--semantic-color-background-fill-inverse: #e8e8e5;
-	--semantic-color-background-fill-inverse-hover: #f2f2ef;
-	--semantic-color-background-fill-inverse-active: #dededa;
-
-	--semantic-color-background-fill-primary-information: #7c8af0;
-	--semantic-color-background-fill-primary-information-hover: #8a97f3;
-	--semantic-color-background-fill-primary-information-active: #6f7de6;
-	--semantic-color-background-fill-primary-positive: #2fa89a;
-	--semantic-color-background-fill-primary-positive-hover: #3ab5a7;
-	--semantic-color-background-fill-primary-active: #28978a;
-	--semantic-color-background-fill-primary-warning: #c99a3a;
-	--semantic-color-background-fill-primary-warning-hover: #d4a648;
-	--semantic-color-background-fill-primary-warning-active: #ba8a2c;
-	--semantic-color-background-fill-primary-negative: #d25a5a;
-	--semantic-color-background-fill-primary-negative-hover: #dd6a6a;
-	--semantic-color-background-fill-primary-negative-active: #c34e4e;
-	--semantic-color-background-fill-secondary-information: #2e3350;
-	--semantic-color-background-fill-secondary-information-hover: #353b5c;
-	--semantic-color-background-fill-secondary-information-active: #3c4368;
-	--semantic-color-background-fill-secondary-positive: #24403c;
-	--semantic-color-background-fill-secondary-positive-hover: #2a4a45;
-	--semantic-color-background-fill-secondary-positive-active: #30544e;
-	--semantic-color-background-fill-secondary-warning: #453a22;
-	--semantic-color-background-fill-secondary-warning-hover: #4f4228;
-	--semantic-color-background-fill-secondary-warning-active: #594a2e;
-	--semantic-color-background-fill-secondary-negative: #472b2b;
-	--semantic-color-background-fill-secondary-negative-hover: #513232;
-	--semantic-color-background-fill-secondary-negative-active: #5b3939;
-	--semantic-color-background-fill-ghost-information-hover: rgb(124 138 240 / 0.1);
-	--semantic-color-background-fill-ghost-information-active: rgb(124 138 240 / 0.16);
-	--semantic-color-background-fill-ghost-positive-hover: rgb(63 184 169 / 0.1);
-	--semantic-color-background-fill-ghost-positive-active: rgb(63 184 169 / 0.16);
-	--semantic-color-background-fill-ghost-warning-hover: rgb(217 164 65 / 0.1);
-	--semantic-color-background-fill-ghost-warning-active: rgb(217 164 65 / 0.16);
-	--semantic-color-background-fill-ghost-negative-hover: rgb(210 90 90 / 0.1);
-	--semantic-color-background-fill-ghost-negative-active: rgb(210 90 90 / 0.16);
-
-	--semantic-color-border-primary: #4e4e4b;
-	--semantic-color-border-secondary: #383836;
-	--semantic-color-border-edge: rgb(255 255 255 / 0.14);
-	--semantic-color-border-information: #7c8af0;
-	--semantic-color-border-positive: #3fb8a9;
-	--semantic-color-border-warning: #d9a441;
-	--semantic-color-border-negative: #d25a5a;
-
-	--semantic-color-focus-ring: #9b7bff;
-	--semantic-color-focus-halo: rgb(155 123 255 / 0.3);
-	--semantic-color-focus-ring-negative: #d25a5a;
-	--semantic-color-focus-halo-negative: rgb(210 90 90 / 0.3);
-	--semantic-color-focus-ring-positive: #3fb8a9;
-	--semantic-color-focus-ring-warning: #d9a441;
-
-	--semantic-color-text-primary: #ebebe8;
-	--semantic-color-text-secondary: #a3a39f;
-	--semantic-color-text-tertiary: #75756f;
-	--semantic-color-text-link: #b89cf5;
-	--semantic-color-text-information: #a3aef7;
-	--semantic-color-text-positive: #5fcbbc;
-	--semantic-color-text-warning: #e2b85c;
-	--semantic-color-text-negative: #ef8080;
-	--semantic-color-text-on-primary-fill: #14092b;
-	--semantic-color-text-on-secondary-fill: #ebebe8;
-	--semantic-color-text-on-selected-fill: #d9cffa;
-	--semantic-color-text-on-inverse-fill: #1d1d1b;
-
-	--semantic-color-icon-primary: #ebebe8;
-	--semantic-color-icon-secondary: #a3a39f;
-	--semantic-color-icon-link: #b89cf5;
-	--semantic-color-icon-information: #a3aef7;
-	--semantic-color-icon-positive: #5fcbbc;
-	--semantic-color-icon-warning: #e2b85c;
-	--semantic-color-icon-negative: #ef8080;
-	--semantic-color-icon-on-primary-fill: #14092b;
-	--semantic-color-icon-on-secondary-fill: #ebebe8;
-	--semantic-color-icon-on-selected-fill: #d9cffa;
-	--semantic-color-icon-on-inverse-fill: #1d1d1b;
-
-	--semantic-shadow-popup: 0 8px 24px rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.3);
-	--semantic-shadow-sticky: 0 1px 0 rgb(0 0 0 / 0.3);
+  color-scheme: dark;
+  --rui-window: #141518;
+  --rui-sheet: #1b1c20;
+  --rui-elevated: #202126;
+  --rui-soft: #27282e;
+  --rui-hover: #292a31;
+  --rui-selected: #30313d;
+  --rui-line: #323339;
+  --rui-edge: #464851;
+  --rui-text: #e6e7ec;
+  --rui-muted: #a3a5b1;
+  --rui-link: #a9adff;
+  --rui-focus: #999dff;
 }
 
-/* Dark, following the device (the preference System): the same values where the page sets no scheme. */
 @media (prefers-color-scheme: dark) {
-	:root:not([data-color-scheme]) {
-		--herdr-window: #1c1c1b;
-		--herdr-card: #242423;
-		--herdr-line: #383836;
-		--herdr-line-strong: #4e4e4b;
-		--herdr-violet: #9b7bff;
-		--herdr-teal: #3fb8a9;
-		--herdr-gold: #d9a441;
-
-		--semantic-color-background-canvas: #242423;
-		--semantic-color-background-surface: #2b2b2a;
-		--semantic-color-background-fill-secondary: #323231;
-		--semantic-color-background-fill-secondary-hover: #383837;
-		--semantic-color-background-fill-secondary-active: #3e3e3d;
-		--semantic-color-background-fill-ghost-neutral-hover: rgb(255 255 255 / 0.06);
-		--semantic-color-background-fill-ghost-neutral-active: rgb(255 255 255 / 0.1);
-		--semantic-color-background-fill-ghost-hover: rgb(155 123 255 / 0.1);
-		--semantic-color-background-fill-ghost-active: rgb(155 123 255 / 0.16);
-		--semantic-color-background-skeleton: #2e2e2d;
-		--semantic-color-background-activity: rgb(255 255 255 / 0.05);
-
-		--semantic-color-background-fill-primary: #9b7bff;
-		--semantic-color-background-fill-primary-hover: #a98cff;
-		--semantic-color-background-fill-primary-active: #8d6cf5;
-		--semantic-color-background-fill-selected: #3a2f5a;
-		--semantic-color-background-fill-selected-hover: #443868;
-		--semantic-color-background-fill-selected-active: #4e4075;
-		--semantic-color-background-fill-inverse: #e8e8e5;
-		--semantic-color-background-fill-inverse-hover: #f2f2ef;
-		--semantic-color-background-fill-inverse-active: #dededa;
-
-		--semantic-color-background-fill-primary-information: #7c8af0;
-		--semantic-color-background-fill-primary-information-hover: #8a97f3;
-		--semantic-color-background-fill-primary-information-active: #6f7de6;
-		--semantic-color-background-fill-primary-positive: #2fa89a;
-		--semantic-color-background-fill-primary-positive-hover: #3ab5a7;
-		--semantic-color-background-fill-primary-positive-active: #28978a;
-		--semantic-color-background-fill-primary-warning: #c99a3a;
-		--semantic-color-background-fill-primary-warning-hover: #d4a648;
-		--semantic-color-background-fill-primary-warning-active: #ba8a2c;
-		--semantic-color-background-fill-primary-negative: #d25a5a;
-		--semantic-color-background-fill-primary-negative-hover: #dd6a6a;
-		--semantic-color-background-fill-primary-negative-active: #c34e4e;
-		--semantic-color-background-fill-secondary-information: #2e3350;
-		--semantic-color-background-fill-secondary-information-hover: #353b5c;
-		--semantic-color-background-fill-secondary-information-active: #3c4368;
-		--semantic-color-background-fill-secondary-positive: #24403c;
-		--semantic-color-background-fill-secondary-positive-hover: #2a4a45;
-		--semantic-color-background-fill-secondary-positive-active: #30544e;
-		--semantic-color-background-fill-secondary-warning: #453a22;
-		--semantic-color-background-fill-secondary-warning-hover: #4f4228;
-		--semantic-color-background-fill-secondary-warning-active: #594a2e;
-		--semantic-color-background-fill-secondary-negative: #472b2b;
-		--semantic-color-background-fill-secondary-negative-hover: #513232;
-		--semantic-color-background-fill-secondary-negative-active: #5b3939;
-		--semantic-color-background-fill-ghost-information-hover: rgb(124 138 240 / 0.1);
-		--semantic-color-background-fill-ghost-information-active: rgb(124 138 240 / 0.16);
-		--semantic-color-background-fill-ghost-positive-hover: rgb(63 184 169 / 0.1);
-		--semantic-color-background-fill-ghost-positive-active: rgb(63 184 169 / 0.16);
-		--semantic-color-background-fill-ghost-warning-hover: rgb(217 164 65 / 0.1);
-		--semantic-color-background-fill-ghost-warning-active: rgb(217 164 65 / 0.16);
-		--semantic-color-background-fill-ghost-negative-hover: rgb(210 90 90 / 0.1);
-		--semantic-color-background-fill-ghost-negative-active: rgb(210 90 90 / 0.16);
-
-		--semantic-color-border-primary: #4e4e4b;
-		--semantic-color-border-secondary: #383836;
-		--semantic-color-border-edge: rgb(255 255 255 / 0.14);
-		--semantic-color-border-information: #7c8af0;
-		--semantic-color-border-positive: #3fb8a9;
-		--semantic-color-border-warning: #d9a441;
-		--semantic-color-border-negative: #d25a5a;
-
-		--semantic-color-focus-ring: #9b7bff;
-		--semantic-color-focus-halo: rgb(155 123 255 / 0.3);
-		--semantic-color-focus-ring-negative: #d25a5a;
-		--semantic-color-focus-halo-negative: rgb(210 90 90 / 0.3);
-		--semantic-color-focus-ring-positive: #3fb8a9;
-		--semantic-color-focus-ring-warning: #d9a441;
-
-		--semantic-color-text-primary: #ebebe8;
-		--semantic-color-text-secondary: #a3a39f;
-		--semantic-color-text-tertiary: #75756f;
-		--semantic-color-text-link: #b89cf5;
-		--semantic-color-text-information: #a3aef7;
-		--semantic-color-text-positive: #5fcbbc;
-		--semantic-color-text-warning: #e2b85c;
-		--semantic-color-text-negative: #ef8080;
-		--semantic-color-text-on-primary-fill: #14092b;
-		--semantic-color-text-on-secondary-fill: #ebebe8;
-		--semantic-color-text-on-selected-fill: #d9cffa;
-		--semantic-color-text-on-inverse-fill: #1d1d1b;
-
-		--semantic-color-icon-primary: #ebebe8;
-		--semantic-color-icon-secondary: #a3a39f;
-		--semantic-color-icon-link: #b89cf5;
-		--semantic-color-icon-information: #a3aef7;
-		--semantic-color-icon-positive: #5fcbbc;
-		--semantic-color-icon-warning: #e2b85c;
-		--semantic-color-icon-negative: #ef8080;
-		--semantic-color-icon-on-primary-fill: #14092b;
-		--semantic-color-icon-on-secondary-fill: #ebebe8;
-		--semantic-color-icon-on-selected-fill: #d9cffa;
-		--semantic-color-icon-on-inverse-fill: #1d1d1b;
-
-		--semantic-shadow-popup: 0 8px 24px rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.3);
-		--semantic-shadow-sticky: 0 1px 0 rgb(0 0 0 / 0.3);
-	}
+  :root:not([data-color-scheme]) {
+    color-scheme: dark;
+    --rui-window: #141518;
+    --rui-sheet: #1b1c20;
+    --rui-elevated: #202126;
+    --rui-soft: #27282e;
+    --rui-hover: #292a31;
+    --rui-selected: #30313d;
+    --rui-line: #323339;
+    --rui-edge: #464851;
+    --rui-text: #e6e7ec;
+    --rui-muted: #a3a5b1;
+    --rui-link: #a9adff;
+    --rui-focus: #999dff;
+  }
 }
 
-/* -----------------------------------------------------------------------------------------------
- * The window: grey wherever the chrome shows, white where the work is.
- * --------------------------------------------------------------------------------------------- */
-
-html {
-	background: var(--herdr-window);
+/* The host may provide a calc() width. Measure its resolved rectangle, without a pointer surface. */
+[data-rui-window] {
+  position: fixed;
+  visibility: hidden;
+  pointer-events: none;
+  left: var(--titlebar-area-x, 0px);
+  top: var(--titlebar-area-y, -1px);
+  width: var(--titlebar-area-width, 0px);
+  height: var(--titlebar-area-height, 0px);
 }
 
-/* The chrome's frame (Elanor's layout root) and its title bar: the window's grey, no hairline under the bar (the cards
- * part the row from the work). The bar's own controls (the Plugins chip, the account) fill nothing while at rest, so the
- * bar reads as one row with the rail's top. */
-[class$="_chrome_frame"],
-[class$="_chrome_frame"] > header {
-	background: var(--herdr-window);
-}
-
-[class$="_chrome_frame"] > header {
-	border-block-end-color: transparent;
-	--semantic-color-background-fill-secondary: transparent;
-	--semantic-color-background-fill-secondary-hover: var(--semantic-color-background-fill-ghost-neutral-hover);
-	--semantic-color-background-fill-secondary-active: var(--semantic-color-background-fill-ghost-neutral-active);
-}
-
-/* A view inset by the main area's padding (a document, Settings, a thing's page) is a white card on the grey. */
-[class$="_chrome_frame"][data-inset] > main {
-	background: var(--herdr-card);
-	border: 1px solid var(--herdr-line);
-	border-radius: var(--herdr-radius-card);
-	margin: 0 var(--herdr-gutter) var(--herdr-gutter);
-}
-
-/* -----------------------------------------------------------------------------------------------
- * In the desktop app (the host bridge sets the titlebar area on the root), the window's title bar is a row of its own
- * with the app's controls at its start (Back, Forward, the machine switcher) and nothing else: a row wasted above the
- * session. Where the coding app shows, make the bar an overlay, as the browser's shared row is: the session's tabs rise
- * into the row, right of the app's controls; the rail's top starts below them; the chrome's own items (Plugins, the
- * account) float over the row's end; the tabs' band is the window's drag handle (its tabs and controls are not). Other
- * pages keep the bar: a view's title stands in it.
- * --------------------------------------------------------------------------------------------- */
-
-:root[style*="--titlebar-area-height"]:has([data-coding-app]) [class$="_chrome_frame"] > header[data-top-bar="desktop"] {
-	--app-region: initial;
-	position: absolute;
-	inset-block-start: var(--titlebar-area-y, 0px);
-	inset-inline: 0;
-	block-size: var(--titlebar-area-height, 44px);
-	min-block-size: 0;
-	margin-block-start: 0;
-	border-block-end: none;
-	background: none;
-	pointer-events: none;
-}
-
-:root[style*="--titlebar-area-height"]:has([data-coding-app]) [class$="_chrome_frame"] > header[data-top-bar="desktop"] > [data-title-bar-slot] {
-	pointer-events: auto;
-}
-
-:root[style*="--titlebar-area-height"]:has([data-coding-app]) aside[data-coding-sidebar] {
-	padding-block-start: calc(var(--titlebar-area-y, 0px) + var(--titlebar-area-height, 0px) + 4px);
-}
-
-:root[style*="--titlebar-area-height"]:has([data-coding-app]) [data-coding-session] [data-pane-tabs] {
-	--app-region: drag;
-}
-
-/* -----------------------------------------------------------------------------------------------
- * The coding app: the rail on the grey, the session in white cards with its tabs as pills above them.
- * Scoped on the session frame (`data-coding-session`, always on it); never on `data-coding-area`, which is only set
- * while the area holds the focus.
- * --------------------------------------------------------------------------------------------- */
-
+[data-frame="app"]:has([data-coding-app="desktop"]),
+[data-coding-app="desktop"],
 aside[data-coding-sidebar],
-aside[data-coding-sidebar] + [data-coding-splitter] {
-	background: var(--herdr-window);
-	border-inline-end-color: transparent;
+[data-coding-drawer-kept] {
+  background: var(--rui-window);
 }
 
-/* The rail's rows and controls a little shorter than Elanor's medium control. */
+/* The host keeps its real buttons. Collapse the empty web row only over a tabbed session.
+   Titles, navigation and third-party items immediately restore the built-in bar. */
+[data-frame="app"]:has(> [data-rui-window="shared"]):has(> header[data-top-bar="desktop"] [data-title-bar-slot="title"]:empty):has([data-coding-session] [data-pane-tabs]):not(:has(> header :is([data-title-bar-item], [data-title-bar-home], [data-account], [data-plugins-link], [data-connection]))) {
+  & > header[data-top-bar="desktop"] {
+    block-size: 0;
+    min-block-size: 0;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    overflow: clip;
+    --app-region: initial;
+  }
+  & [data-coding-sidebar] > [data-coding-title-row] {
+    block-size: var(--titlebar-area-height);
+    --app-region: drag;
+  }
+  & [data-coding-splitter] { margin-block-start: var(--titlebar-area-height); }
+  & [data-coding-session] [data-pane-tabs] { --app-region: drag; }
+  & [data-pane-tabs] :is([data-pane-tab], [data-pane-group-end], button, a, [role="button"]) { --app-region: no-drag; }
+}
+
 aside[data-coding-sidebar] {
-	--semantic-dimension-size-medium: 30px;
+  --semantic-dimension-size-medium: max(32px, 2rem);
+  border-inline-end-color: transparent;
+  padding-block-end: 8px;
 }
+/* A stock Mac toolbar can end at x=324, beyond Coding's default 304px rail.
+   Only widen the default. A dragged splitter always takes precedence. */
+@media (min-width: 900px) {
+  [data-coding-app="desktop"] > aside[data-coding-sidebar]:not([data-collapsed]) {
+    inline-size: var(--rail-width, clamp(19rem, calc(var(--titlebar-area-x, 312px) + 8px), 380px));
+  }
+}
+[data-coding-splitter]:not(:hover, :focus-visible) { background: transparent; }
+[data-coding-sidebar]:not([data-collapsed]) [data-coding-rail-foot]:has([data-rui-account]) {
+  padding: 8px 10px 0;
+  border-block-start: 1px solid var(--rui-line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  align-items: center;
+  justify-content: flex-start;
+  --app-region: no-drag;
+}
+[data-coding-rail-foot]:has([data-rui-account]) [data-coding-pi-mark] { margin-inline-end: auto; }
+[data-rui-account] { display: grid; place-items: center; }
+[data-rui-account]:not(:has([data-account])),
+[data-rui-account] [data-account] > span { display: none; }
+[data-rui-account] [data-account], [data-rui-account] > span {
+  grid-area: 1 / 1;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+}
+[data-rui-account] > span { display: grid; place-items: center; pointer-events: none; }
+[data-rui-account] svg { width: 16px; height: 16px; }
+[data-rui-status] {
+  order: -2;
+  flex: 0 0 100%;
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+}
+[data-rui-status]:not(:has([data-connection], [data-plugins-link])) { flex-basis: 0; }
+[data-rui-status] > * { max-width: 100%; }
+[data-rui-menu] { min-inline-size: 9rem; }
+[data-rui-project-rail] :is(button, a):focus-visible { outline: 2px solid var(--rui-focus); outline-offset: -2px; }
+[data-rui-project-rail] [data-coding-row] { border-radius: 6px; }
+[data-rui-project-rail] [data-coding-row][aria-current="page"] { background: var(--rui-selected); font-weight: 550; }
+[data-rui-project-rail] [data-coding-pinned-label],
+[data-rui-bots] > div:first-child > div:first-child > button:first-child {
+  font-size: 0.75rem;
+  color: var(--rui-muted);
+  font-weight: 550;
+}
+[data-rui-project-rail] [data-command-menu-button],
+[data-rui-account] [data-account] { color: var(--rui-text); font-size: 0.875rem; }
+[data-rui-project-rail] [data-command-menu-button] svg { color: var(--rui-muted); }
+[data-bot-main] > [data-bot-session] [data-coding-row-name]::before,
+[data-rui-bots] button[aria-expanded] + [data-bot-session] [data-coding-row-name]::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 10px;
+  margin-inline-end: 8px;
+  border: 1.4px solid var(--rui-muted);
+  border-radius: 3px;
+  background: radial-gradient(circle at 32% 50%, var(--rui-muted) 1px, transparent 1.2px),
+    radial-gradient(circle at 68% 50%, var(--rui-muted) 1px, transparent 1.2px);
+}
+[data-rui-bots] button { border-radius: 6px; }
+[data-rui-project-rail] [data-rui-session] { min-inline-size: 0; }
 
-/* The main area: the grey with a gutter on three sides (a desktop: on a phone the session is the whole width). */
+/* One reading surface. The native layout still owns tab overflow, panes and phone gestures. */
 [data-coding-app="desktop"] > main {
-	background: var(--herdr-window);
-	padding-inline: calc(var(--herdr-gutter) - 2px) var(--herdr-gutter);
-	padding-block-end: var(--herdr-gutter);
+  background: var(--rui-sheet);
+  margin: 4px 8px 8px 0;
+  border: 1px solid var(--rui-line);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+  overflow: clip;
 }
-
-[data-coding-app="phone"] > main {
-	background: var(--herdr-window);
+[data-frame="app"]:not([data-bar="row"]) [data-coding-app="desktop"] > main { margin-block-start: 6px; }
+[data-coding-app="desktop"] [data-pane-tabs] {
+  --tab-height: max(40px, 2.5rem);
+  background: var(--rui-sheet);
 }
-
-/* Every pane is a card. */
-[data-coding-session] [data-pane-body] {
-	background: var(--herdr-card);
-	border: 1px solid var(--herdr-line);
-	border-radius: var(--herdr-radius-card);
-	overflow: clip;
+[data-pane-tabs]:has(> [data-rui-label]) > [data-pane-group-end] { margin-inline-end: 0; }
+[data-rui-label] {
+  min-width: 0;
+  max-width: 50%;
+  margin-inline-end: auto;
+  align-self: center;
+  margin-inline-start: 12px;
+  padding-inline: 12px 8px;
+  border-inline-start: 1px solid var(--rui-line);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
 }
-
-/* The bands of tabs sit on the grey between the cards: no fill, no hairline at their foot, a breath above the card. */
-[data-coding-session] [data-pane-tabs] {
-	background: transparent;
-	margin-block-end: 4px;
-	--tab-height: 34px;
+[data-coding-app="desktop"] [data-pane-tab]:first-child { margin-inline-start: 8px; }
+[data-coding-app="desktop"] [data-pane-tab] {
+  border-radius: 6px;
+  margin: 4px 2px;
+  block-size: calc(var(--tab-height) - 8px);
+  color: var(--rui-muted);
 }
-
-[data-coding-session] [data-pane-tabs]::after {
-	border-block-end-color: transparent;
+@media (forced-colors: none) {
+  [data-coding-app="desktop"] [data-pane-tab]::before,
+  [data-coding-app="desktop"] [data-pane-tabs][data-focused] [data-pane-tab][data-active]::before { border: 0; }
 }
-
-/* Tabs as pills: the one in use a white pill with a hairline and a soft shadow, the others quiet until hovered. The
- * editor-like hairlines along each tab go. */
-[data-coding-session] [data-pane-tab] {
-	block-size: 30px;
-	margin-block: 2px;
-	border-radius: var(--herdr-radius-pill);
-	color: var(--semantic-color-text-secondary);
+[data-coding-app="desktop"] [data-pane-tab][data-active] {
+  color: var(--rui-text);
+  background: var(--rui-soft);
 }
-
-[data-coding-session] [data-pane-tab]::before {
-	border: 0;
+[data-coding-session], [data-coding-start] { --semantic-dimension-size-max-width-content-medium: 50rem; }
+[data-coding-app] [data-composer-field] {
+  border-radius: 14px;
+  border-color: var(--rui-edge);
+  background: var(--rui-sheet);
+  box-shadow: 0 2px 5px rgb(0 0 0 / 3%);
 }
-
-[data-coding-session] [data-pane-tab][data-active] {
-	background: var(--herdr-card);
-	box-shadow:
-		0 0 0 1px var(--herdr-line),
-		0 1px 2px rgb(28 28 26 / 0.04);
-	color: var(--semantic-color-text-primary);
+[data-coding-app] [data-composer-field]:focus-within { border-color: var(--rui-focus); }
+[data-coding-app] [data-composer-send]:enabled {
+  background: var(--rui-text);
+  color: var(--rui-sheet);
+  border-radius: 9px;
 }
-
-[data-coding-session] [data-pane-tab][data-active]::before {
-	border: 0;
+[data-coding-app] [data-transcript-step] { font-variant-numeric: tabular-nums; }
+[data-coding-app] [data-transcript] article p { line-height: 1.7; }
+[data-coding-app] [data-transcript-user="own"] > div:first-child {
+  background: var(--rui-soft);
+  border-radius: 14px 14px 4px 14px;
 }
-
-@media (hover: hover) {
-	[data-coding-session] [data-pane-tab]:not([data-active]):hover {
-		background: var(--semantic-color-background-fill-ghost-neutral-hover);
-		color: var(--semantic-color-text-primary);
-	}
-}
-
-/* The split dividers between two cards: the gap is the window's, so no line. */
-[data-coding-session] [data-pane-divider] {
-	background: transparent;
-}
-
-/* -----------------------------------------------------------------------------------------------
- * The rail's tree: a guide under each open place's icon column, a tick from it to each row below, as Herdr's agents
- * tree. The coding rail publishes a nested level's depth as `--rail-depth` on the level's wrapper (an inline style), its
- * step as `--rail-step` and the rows' start as `--rail-row-start`, both inherited; the parent's icon column stands one
- * step back from its children's.
- * --------------------------------------------------------------------------------------------- */
-
-div[style*="--rail-depth"] {
-	position: relative;
-}
-
-div[style*="--rail-depth"]::before {
-	content: "";
-	position: absolute;
-	inset-block: 0;
-	inset-inline-start: calc(
-		var(--rail-row-start) + (var(--rail-depth) - 1) * var(--rail-step) + var(--semantic-dimension-size-icon) / 2
-	);
-	border-inline-start: 1px solid var(--herdr-line-strong);
-	pointer-events: none;
-}
-
-div[style*="--rail-depth"] > [data-coding-level] > :first-child > [data-coding-item] {
-	position: relative;
-}
-
-div[style*="--rail-depth"] > [data-coding-level] > :first-child > [data-coding-item]::before {
-	content: "";
-	position: absolute;
-	inset-block-start: 50%;
-	inset-inline-start: calc(
-		var(--rail-row-start) + (var(--rail-depth) - 1) * var(--rail-step) + var(--semantic-dimension-size-icon) / 2
-	);
-	inline-size: calc(var(--rail-step) - var(--semantic-dimension-size-icon) / 2 - 2px);
-	border-block-start: 1px solid var(--herdr-line-strong);
-	z-index: 1;
-	pointer-events: none;
-}
-
-/* Rows a touch rounder, as the pills (the rail's row and its New button: the coding module's `line` and `top`). */
-aside[data-coding-sidebar] :is([class$="_coding_line"], [class$="_coding_top"]) {
-	border-radius: var(--herdr-radius-pill);
-}
+[data-coding-drawer-kept] [data-rui-project-rail] button { min-height: 36px; }
+[data-coding-drawer-kept] [data-bot-main] [data-coding-session-time] { display: none; }

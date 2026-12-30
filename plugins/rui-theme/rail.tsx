@@ -20,7 +20,20 @@ export function ProjectRail({ model }: { readonly model: RailModel }) {
         <div className={styles.actions}>
           {canAdd && (
             <button className={styles.newButton} onClick={() => setAdding(true)} type="button">
-              <span aria-hidden="true">＋</span> 新建
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M11 16l-4 1 1-4L18 3a2 2 0 0 1 3 3Z" />
+              </svg>
+              新建
             </button>
           )}
           {model.sections
