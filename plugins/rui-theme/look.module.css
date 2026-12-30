@@ -117,9 +117,9 @@ aside[data-coding-sidebar],
   background: var(--rui-window);
 }
 
-/* The host keeps its real buttons. Collapse the empty web row only over a tabbed session.
-   Titles, navigation and third-party items immediately restore the built-in bar. */
-[data-frame="app"]:has(> [data-rui-window="shared"]):has(> header[data-top-bar="desktop"] [data-title-bar-slot="title"]:empty):has([data-coding-session] [data-pane-tabs]):not(:has(> header :is([data-title-bar-item], [data-title-bar-home], [data-account], [data-plugins-link], [data-connection]))) {
+/* Keep the desktop sheet in place as Coding switches screens or loads a session.
+   Titles, navigation and third-party items still restore the built-in bar. */
+[data-frame="app"]:has(> [data-rui-window="shared"]):has(> header[data-top-bar="desktop"] [data-title-bar-slot="title"]:empty):not(:has(> header :is([data-title-bar-item], [data-title-bar-home], [data-account], [data-plugins-link], [data-connection]))) {
   & > header[data-top-bar="desktop"] {
     block-size: 0;
     min-block-size: 0;
@@ -129,7 +129,9 @@ aside[data-coding-sidebar],
     overflow: clip;
     --app-region: initial;
   }
-  & [data-coding-sidebar] > [data-coding-title-row] {
+  /* Non-tab screens provide their own draggable spacer inside the sheet. */
+  & [data-coding-sidebar] > [data-coding-title-row],
+  & [data-coding-app="desktop"] > main > * > [data-coding-title-row] {
     block-size: var(--titlebar-area-height);
     --app-region: drag;
   }
