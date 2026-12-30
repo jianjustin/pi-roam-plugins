@@ -92,18 +92,39 @@ test("左栏已恢复或首发响应丢失后，同一草稿重发前重新核�
   const verify = async (id: WorkspaceId) => assert.equal(id, original);
   await linkSession(state, request, memory, { create: async () => original, verify, save });
   const create = async () => assert.fail("重复创建");
+  await assert.rejects(linkSession(state, request, memory, { create, verify, save }), /请选择/);
   await assert.rejects(
-    linkSession(state, request, memory, {
-      create,
-      verify: async () => {
-        throw new Error("已失权");
+    linkSession(state, request, memory, { create, verify, save }, "different" as WorkspaceId),
+    /请选择/,
+  );
+  await assert.rejects(
+    linkSession(
+      state,
+      request,
+      memory,
+      {
+        create,
+        verify: async () => {
+          throw new Error("已失权");
+        },
+        save,
       },
-      save,
-    }),
+      original,
+    ),
     /已失权/,
   );
-  assert.equal(await linkSession(state, request, memory, { create, verify, save }), original);
+  assert.equal(await linkSession(state, request, memory, { create, verify, save }, original), original);
   assert.equal(state.bots[0]?.tasks.length, 1);
+  const fresh = "fresh" as WorkspaceId;
+  assert.equal(
+    await linkSession(state, { ...request, draftId: "new" }, memory, {
+      create: async () => fresh,
+      verify,
+      save,
+    }),
+    fresh,
+  );
+  assert.equal(state.bots[0]?.tasks.length, 2);
 });
 test("连续两次写入失败时，当前服务仍保留原会话供重试", async () => {
   const state = { version: 0, bots: [] };

@@ -58,7 +58,15 @@ export const Roster = botsPlugin.remote("roster", {
   methods: {
     create: method(obj({ ...profile, version, model: opt(ModelChoice) }), WorkspaceId),
     start: method(
-      obj({ version, id: str(), name, project: opt(WorkspaceId), draftId, model: opt(ModelChoice) }),
+      obj({
+        version,
+        id: str(),
+        name,
+        project: opt(WorkspaceId),
+        draftId,
+        resume: opt(WorkspaceId),
+        model: opt(ModelChoice),
+      }),
       WorkspaceId,
     ),
     retryLink: method(obj({ version, session: WorkspaceId }), WorkspaceId),

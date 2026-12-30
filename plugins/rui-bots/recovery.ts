@@ -14,6 +14,7 @@ export async function linkSession(
   request: Request,
   memory: Map<string, Pending>,
   actions: Actions,
+  resume?: WorkspaceId,
 ) {
   const { name, id, project, role } = request;
   const key = JSON.stringify([id, project, name, request.draftId]);
@@ -34,11 +35,12 @@ export async function linkSession(
   if (request.draftId) {
     const linked = bot?.tasks.find((t) => t.draftId === request.draftId && t.project === (project ?? ""));
     if (linked) {
-      const existing = linked.session as WorkspaceId;
-      await actions.verify(existing);
-      return existing;
+      if (!resume || resume !== linked.session) throw new Error("请选择发送到已恢复的会话或另开新会话。");
+      await actions.verify(resume);
+      return resume;
     }
   }
+  if (resume) throw new Error("原会话已不可用，请重新选择。");
   if (prior) await actions.verify(prior.session);
   const session = prior?.session ?? (await actions.create());
   if (bot)

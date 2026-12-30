@@ -39,7 +39,14 @@ export default defineFacet((host) => {
         queues.set(person, tail);
         return run;
       }
-      async function link(next: Snapshot, request: Request, ctx: Scope, model?: ModelChoice, retry = false) {
+      async function link(
+        next: Snapshot,
+        request: Request,
+        ctx: Scope,
+        model?: ModelChoice,
+        retry = false,
+        resume?: WorkspaceId,
+      ) {
         const { id, project, name } = request;
         if (id !== undefined) {
           const bot = next.bots.find((b) => b.id === id);
@@ -50,20 +57,26 @@ export default defineFacet((host) => {
         }
         const memory = uncommitted.get(person) ?? new Map<string, Pending>();
         try {
-          return await linkSession(next, request, memory, {
-            create: async () => {
-              if (retry) throw forbidden("missing retry");
-              const choice = model ?? (id ? await modelOf(id as WorkspaceId, ctx) : null);
-              return createSession(person, name, project, choice, ctx, request.draftId !== undefined);
+          return await linkSession(
+            next,
+            request,
+            memory,
+            {
+              create: async () => {
+                if (retry) throw forbidden("missing retry");
+                const choice = model ?? (id ? await modelOf(id as WorkspaceId, ctx) : null);
+                return createSession(person, name, project, choice, ctx, request.draftId !== undefined);
+              },
+              verify: async (session) => {
+                const info = await inspect(person, session, ctx);
+                if (!info.private || !info.allowed || info.project !== (project ?? ""))
+                  throw forbidden("session unavailable");
+              },
+              save: (snapshot, session) =>
+                store.save({ person, next: snapshot, ...(session ? { session } : {}) }, ctx),
             },
-            verify: async (session) => {
-              const info = await inspect(person, session, ctx);
-              if (!info.private || !info.allowed || info.project !== (project ?? ""))
-                throw forbidden("session unavailable");
-            },
-            save: (snapshot, session) =>
-              store.save({ person, next: snapshot, ...(session ? { session } : {}) }, ctx),
-          });
+            resume,
+          );
         } finally {
           if (memory.size) uncommitted.set(person, memory);
           else uncommitted.delete(person);
@@ -73,13 +86,15 @@ export default defineFacet((host) => {
         snapshot: self.derive([row], ([{ rows }]) => decode(rows[0]?.data)),
         create: ({ name, role, model, version }, ctx) =>
           mutate(version, ctx, (next) => link(next, { name: name.trim(), role }, ctx, model)),
-        start: ({ id, name, version, project, draftId, model }, ctx) =>
+        start: ({ id, name, version, project, draftId, model, resume }, ctx) =>
           mutate(version, ctx, (next) =>
             link(
               next,
               { id, name: name.trim(), ...(project ? { project } : {}), ...(draftId ? { draftId } : {}) },
               ctx,
               model,
+              false,
+              resume,
             ),
           ),
         retryLink: ({ session, version }, ctx) =>

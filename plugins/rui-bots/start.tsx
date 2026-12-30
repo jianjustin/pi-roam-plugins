@@ -160,6 +160,10 @@ function FirstMessage({
   const busy = useRef(false);
   const draftKey = `rui.bots/${bot.id}/${workspace}`;
   const retry = slotOf(useHost(), attempt, draftKey);
+  const [storedId] = usePageSlot(attempt, draftKey);
+  const restored =
+    storedId && bot.tasks.find((t) => t.draftId === storedId && t.project === project)?.session;
+  const [destination, setDestination] = useState("");
   const [sending, setSending] = useState(false);
   const active = useRef(true);
   useLayoutEffect(() => {
@@ -176,7 +180,9 @@ function FirstMessage({
     if (project && !selected) throw new Error("所选项目不可用，请重新选择。");
     if (!model) throw new Error("请先选择已授权的模型。草稿已保留。");
     if (!retry.ready()) throw new Error("草稿正在恢复，请稍后重试。");
-    const draftId = retry.read() || uuidv7();
+    if (restored && !destination) throw new Error("请先选择发送到哪个会话。");
+    const resume = restored && destination === restored ? (restored as WorkspaceId) : undefined;
+    const draftId = restored && destination === "new" ? uuidv7() : retry.read() || uuidv7();
     retry.set(draftId);
     busy.current = true;
     setSending(true);
@@ -187,6 +193,7 @@ function FirstMessage({
           version: held.data.snapshot.version,
           name: "新会话",
           draftId,
+          ...(resume ? { resume } : {}),
           model,
           ...(selected ? { project: selected.workspace } : {}),
         },
@@ -210,6 +217,7 @@ function FirstMessage({
           value={project}
           onChange={(e) => {
             setChoice(null);
+            setDestination("");
             setProject(e.target.value);
           }}
         >
@@ -228,6 +236,22 @@ function FirstMessage({
         <span>{project ? "仅使用该项目获授权的记忆" : "仅使用勾选了「独立会话可用」的记忆"}</span>
       </div>
       {places.kind !== "ready" && <p role="status">{notice}</p>}
+      {restored && !sending && (!project || selected) && (
+        <label className={styles.line}>
+          <span>上次的会话已恢复，草稿仍在这里。</span>
+          <select
+            aria-label="草稿发送位置"
+            value={destination}
+            onChange={(e) => setDestination(e.target.value)}
+          >
+            <option value="" disabled>
+              选择发送位置
+            </option>
+            <option value={restored}>继续已恢复的会话</option>
+            <option value="new">另开新会话</option>
+          </select>
+        </label>
+      )}
       {project && !selected ? (
         <p role="alert">项目暂不可用，请重新选择。</p>
       ) : (
