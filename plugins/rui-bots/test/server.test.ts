@@ -64,6 +64,7 @@ test("原生私有会话及任务、用户隔离、并发编辑与归档", { tim
       notes: [
         { text: "私人", projects: [] },
         { text: "已授权", projects: [project] },
+        { text: "独立偏好", projects: [], independent: true },
       ],
       archived: false,
     };
@@ -75,14 +76,24 @@ test("原生私有会话及任务、用户隔离、并发编辑与归档", { tim
     assert.equal(await prompt(work, "3"), "", "项目任务中的子对话也不注入");
     assert.match(await prompt(main), /私人/);
     assert.match(await prompt(work), /已授权/);
-    assert.doesNotMatch(await prompt(work), /私人/);
+    assert.doesNotMatch(await prompt(work), /私人|独立偏好/);
+    assert.match(await prompt(task), /独立偏好/);
     assert.doesNotMatch(await prompt(task), /私人|已授权/);
     const share = withTicks(await ctx.get(Workspace, { workspace: work }), "share");
     assert.ok(share);
     await share.setPrivate({ private: false }, ctx);
     assert.equal(await prompt(work), "");
     await share.setPrivate({ private: true }, ctx);
-    await api.edit({ ...profile, projects: [], version: 4 }, ctx);
+    await api.edit(
+      {
+        ...profile,
+        projects: [],
+        notes: profile.notes.map((n) => ({ ...n, independent: false })),
+        version: 4,
+      },
+      ctx,
+    );
+    assert.doesNotMatch(await prompt(task), /独立偏好/);
     assert.equal(await prompt(work), "");
     await until(api.snapshot, (v) => v.version === 5, ctx);
     assert.deepEqual(api.snapshot.value.bots[0]?.notes[1]?.projects, []);

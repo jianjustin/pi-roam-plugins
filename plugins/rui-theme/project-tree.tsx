@@ -3,10 +3,12 @@ import { sessionOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { useLinks } from "@earendil-works/pi-roam/v1/web";
 import { type RailModel, type RailRow, RailRowView } from "@earendil-works/pi-roam/v1/web/coding";
 import { useSessionAgent } from "@earendil-works/pi-roam/v1/web/sessions";
-import { useId, useState } from "react";
+import { createContext, useContext, useId, useState } from "react";
+import { visibleSessions } from "./bot-list.ts";
 import { subagentDestination, subagentStatus } from "./subagent-view.ts";
 import styles from "./rail.module.css";
 
+export const ShownBots = createContext<ReadonlySet<string>>(new Set());
 type WorkspaceRow = Extract<RailRow, { readonly kind: "workspace" }>;
 
 type LevelProps = {
@@ -25,24 +27,34 @@ export function ProjectTree(props: LevelProps) {
 }
 
 function ProjectLevel({ model, workspace, path }: LevelProps) {
+  const shown = useContext(ShownBots);
   const answer = model.source.useLevel(workspace, path);
   if (answer.kind === "loading" || (answer.kind === "ready" && !answer.value.children)) {
-    return <p className={styles.hint} role="status">正在加载…</p>;
+    return (
+      <p className={styles.hint} role="status">
+        正在加载…
+      </p>
+    );
   }
   if (answer.kind !== "ready") {
     return <p className={styles.hint}>{answer.kind === "failed" ? "无法加载工作区" : "无权查看工作区"}</p>;
   }
 
-  const { places, sessions } = model.level(answer.value);
+  const { places, sessions: all } = model.level(answer.value);
+  const sessions = visibleSessions(all, shown);
   if (places.length === 0 && sessions.length === 0) {
-    return <p className={styles.hint}>暂无项目或会话</p>;
+    return <p className={styles.hint}>{all.length ? "会话已在 Bots 中显示" : "暂无项目或会话"}</p>;
   }
 
   return (
     <SideNavigation.Root>
       <SideNavigation.List className={styles.rows}>
-        {places.map((row) => row.kind === "workspace" && <PlaceItem key={row.workspace} row={row} model={model} />)}
-        {sessions.map((row) => row.kind === "workspace" && <SessionItem key={row.workspace} row={row} model={model} />)}
+        {places.map(
+          (row) => row.kind === "workspace" && <PlaceItem key={row.workspace} row={row} model={model} />,
+        )}
+        {sessions.map(
+          (row) => row.kind === "workspace" && <SessionItem key={row.workspace} row={row} model={model} />,
+        )}
       </SideNavigation.List>
     </SideNavigation.Root>
   );
@@ -64,7 +76,7 @@ function PlaceItem({ row, model }: { readonly row: WorkspaceRow; readonly model:
   );
 }
 
-function SessionItem({ row, model }: { readonly row: WorkspaceRow; readonly model: RailModel }) {
+export function SessionItem({ row, model }: { readonly row: WorkspaceRow; readonly model: RailModel }) {
   const [expanded, setExpanded] = useState(false);
   const panel = useId();
 
@@ -101,7 +113,12 @@ function Subagents({ workspace }: { readonly workspace: WorkspaceId }) {
   const agent = useSessionAgent(sessionOf(workspace), ["subagents"]);
   const links = useLinks();
 
-  if (agent.kind === "loading") return <p className={styles.hint} role="status">正在加载子智能体…</p>;
+  if (agent.kind === "loading")
+    return (
+      <p className={styles.hint} role="status">
+        正在加载子智能体…
+      </p>
+    );
   if (agent.kind !== "ready") return <p className={styles.hint}>无法查看子智能体</p>;
   const subagents = agent.held.data.subagents.rows;
   if (subagents.length === 0) return <p className={styles.hint}>暂无子智能体</p>;
@@ -112,7 +129,9 @@ function Subagents({ workspace }: { readonly workspace: WorkspaceId }) {
         <li key={conversation}>
           <a className={styles.helper} href={links.href(...subagentDestination(workspace, conversation))}>
             <span aria-hidden="true" className={styles.dot} data-state={run.kind} />
-            <span className={styles.helperName} title={name}>{name}</span>
+            <span className={styles.helperName} title={name}>
+              {name}
+            </span>
             <span className={styles.status}>{subagentStatus(run.kind)}</span>
           </a>
         </li>

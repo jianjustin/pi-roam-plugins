@@ -14,7 +14,11 @@
   align-items: center;
   gap: 2px;
 }
-.bots button {
+.native {
+  flex: 1;
+  min-width: 0;
+}
+.bots button:not(.native *) {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -28,12 +32,12 @@
   text-align: left;
   cursor: pointer;
 }
-.bots button:disabled {
+.bots button:disabled:not(.native *) {
   cursor: default;
   opacity: 0.55;
 }
-.bots button:not(:disabled):hover,
-.bots button[aria-current="page"] {
+.bots button:not(.native *):not(:disabled):hover,
+.bots button[aria-current="page"]:not(.native *) {
   background: var(--semantic-color-background-fill-secondary-hover);
 }
 .bots :focus-visible {
@@ -76,7 +80,7 @@
   border-inline-start: 1px solid color-mix(in srgb, currentColor 16%, transparent);
   padding-inline-start: 10px;
 }
-.tasks button {
+.tasks > button {
   width: 100%;
   font-size: 0.82rem;
 }
@@ -92,6 +96,29 @@
 }
 .badge {
   flex: none;
+}
+.bots.popup {
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 20px;
+}
+.bots.popup .editor {
+  gap: 16px;
+  padding: 12px 0 0;
+}
+.bots.popup .buttons {
+  justify-content: flex-end;
+}
+.bots.popup .primary {
+  flex: none;
+  background: var(--semantic-color-text-primary);
+  color: var(--semantic-color-background-canvas);
+  padding: 8px 20px;
+}
+.bots.popup .primary:not(:disabled):hover {
+  background: var(--semantic-color-text-primary);
+  opacity: 0.85;
 }
 .bots .editor {
   display: grid;
@@ -150,7 +177,7 @@
   margin: 0;
 }
 @media (pointer: coarse) {
-  .bots button {
+  .bots button:not(.native *) {
     min-height: 40px;
   }
   .bots .icon {

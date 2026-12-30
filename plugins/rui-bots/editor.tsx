@@ -3,13 +3,14 @@ import type { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { useAction, type Held } from "@earendil-works/pi-roam/v1/web";
 import { ModelPicker, useSessionModels } from "@earendil-works/pi-roam/v1/web/providers";
 import { useSessionAgent } from "@earendil-works/pi-roam/v1/web/sessions";
-import { useState } from "react";
+import { Modal } from "@earendil-works/elanor-react";
+import { useRef, useState } from "react";
 import type { Roster } from "./contract.ts";
 import { projectChoices, type ProjectList } from "./list.ts";
 import type { Bot, Note } from "./policy.ts";
 import styles from "./rail.module.css";
 
-export type Panel = { kind: "new" | "task" | "manage"; bot?: Bot; version: number };
+export type Panel = { kind: "new" | "manage"; bot?: Bot; version: number };
 type Props = {
   panel: Panel;
   root: WorkspaceId;
@@ -17,7 +18,6 @@ type Props = {
   held: Held<typeof Roster, readonly ["snapshot"]>;
   close: (session?: WorkspaceId) => void;
 };
-const titles = { new: "新建 Bot", task: "新任务", manage: "管理 Bot" };
 const tabs = ["档案", "项目", "记忆", "归档"] as const;
 const privacy = "删除或撤权只停止新增引用，旧对话仍可能把历史内容发给模型。";
 function toggle(items: string[], id: string) {
@@ -44,7 +44,7 @@ function ChangeModel({ workspace }: { workspace: WorkspaceId }) {
             });
         }}
       />
-      <p className={styles.muted}>模型选择立即生效，用于主对话与新任务。仅选择已授权的远程模型。</p>
+      <p className={styles.muted}>模型选择立即生效，用于主对话与新会话。仅选择已授权的远程模型。</p>
       {action.error && <p role="alert">{action.error}</p>}
     </>
   );
@@ -56,7 +56,7 @@ export function Editor({ panel, root, projectList, held, close }: Props) {
   const [name, setName] = useState(kind === "manage" ? (bot?.name ?? "") : "");
   const [role, setRole] = useState(bot?.role ?? "");
   const [model, setModel] = useState<ModelChoice | null>(null);
-  const [project, setProject] = useState("");
+  const first = useRef<HTMLInputElement>(null);
   const [allowed, setAllowed] = useState(bot?.projects ?? []);
   const [notes, setNotes] = useState<Note[]>(bot?.notes ?? []);
   const action = useAction(held.plain);
@@ -67,20 +67,13 @@ export function Editor({ panel, root, projectList, held, close }: Props) {
     setNotes(notes.map((n) => ({ ...n, projects: n.projects.filter((id) => next.includes(id)) })));
   }
   const stale = held.data.snapshot.version !== version;
-  const invalidProject = kind === "task" && project !== "" && !available.some((p) => p.workspace === project);
-  const disabled =
-    action.pending || stale || invalidProject || !name.trim() || notes.some((n) => !n.text.trim());
+  const disabled = action.pending || stale || !name.trim() || notes.some((n) => !n.text.trim());
   const save = async () => {
     if (disabled) return;
     const result = await action.run(async (ctx) => {
       if (kind === "new")
         return held.plain.create({ version, name: name.trim(), role, ...(model ? { model } : {}) }, ctx);
       if (!bot) throw new Error("找不到 Bot");
-      if (kind === "task")
-        return held.plain.start(
-          { id: bot.id, name: name.trim(), version, ...(project ? { project: project as WorkspaceId } : {}) },
-          ctx,
-        );
       await held.plain.edit(
         {
           version,
@@ -101,7 +94,7 @@ export function Editor({ panel, root, projectList, held, close }: Props) {
   const archive = kind === "manage" && tab === "归档";
   let submitLabel = kind === "manage" ? "保存" : "创建";
   if (archive) submitLabel = bot?.archived ? "恢复 Bot" : "归档 Bot";
-  return (
+  const form = (
     <form
       className={styles.editor}
       onSubmit={(e) => {
@@ -115,12 +108,14 @@ export function Editor({ panel, root, projectList, held, close }: Props) {
         }
       }}
     >
-      <div className={styles.line}>
-        <button type="button" disabled={action.pending} onClick={() => close()}>
-          ‹ 返回
-        </button>
-        <strong className={styles.cut}>{kind === "manage" ? bot?.name : titles[kind]}</strong>
-      </div>
+      {kind === "manage" && (
+        <div className={styles.line}>
+          <button type="button" disabled={action.pending} onClick={() => close()}>
+            ‹ 返回
+          </button>
+          <strong className={styles.cut}>{bot?.name}</strong>
+        </div>
+      )}
       {kind === "manage" && (
         <div className={styles.buttons}>
           {tabs.map((t) => (
@@ -139,59 +134,43 @@ export function Editor({ panel, root, projectList, held, close }: Props) {
       {tab === "档案" && (
         <>
           <label>
-            {kind === "task" ? "任务标题" : "名称"}
-            <input required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+            名称
+            <input
+              ref={first}
+              required
+              maxLength={80}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
           </label>
-          {kind === "task" ? (
-            <label>
-              工作位置
-              <select value={project} onChange={(e) => setProject(e.target.value)}>
-                <option value="">独立空目录</option>
-                {invalidProject && (
-                  <option value={project} disabled>
-                    项目暂不可用
-                  </option>
-                )}
-                {available.map((p) => (
-                  <option value={p.workspace} key={p.workspace}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-              <small>只列出已授权项目。创建后在中间输入任务内容。</small>
-            </label>
+          <label>
+            职责（可选）
+            <textarea
+              rows={4}
+              maxLength={4000}
+              placeholder="希望这个 Bot 怎么帮你？"
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
+            />
+          </label>
+          <p className={styles.muted}>项目管理员可能看到项目会话中的职责和记忆。</p>
+          {bot ? (
+            <ChangeModel workspace={bot.main as WorkspaceId} />
           ) : (
             <>
-              <label>
-                职责
-                <textarea
-                  rows={4}
-                  maxLength={4000}
-                  placeholder="希望这个 Bot 怎么帮你？"
-                  value={role}
-                  onChange={(e) => setRole(e.target.value)}
-                />
-              </label>
-              <p className={styles.muted}>项目管理员可能看到任务中的职责和记忆。</p>
-              {bot ? (
-                <ChangeModel workspace={bot.main as WorkspaceId} />
-              ) : (
-                <>
-                  <ModelPicker
-                    models={offered.kind === "ready" ? offered.rows : undefined}
-                    value={model}
-                    onChange={setModel}
-                  />
-                  <p className={styles.muted}>可以稍后选择已授权的远程模型。</p>
-                </>
-              )}
+              <ModelPicker
+                models={offered.kind === "ready" ? offered.rows : undefined}
+                value={model}
+                onChange={setModel}
+              />
+              <p className={styles.muted}>可以稍后选择已授权的远程模型。</p>
             </>
           )}
         </>
       )}
       {tab === "项目" && (
         <>
-          <p className={styles.muted}>勾选后可在该项目创建任务。取消授权将清除对应的记忆勾选。{privacy}</p>
+          <p className={styles.muted}>勾选后可在该项目新建会话。取消授权将清除对应的记忆勾选。{privacy}</p>
           {!notice && !projects.length && <p>暂无可用项目</p>}
           {projects.map((p) => (
             <label key={p.workspace}>
@@ -224,7 +203,15 @@ export function Editor({ panel, root, projectList, held, close }: Props) {
                 value={note.text}
                 onChange={(e) => update(i, { ...note, text: e.target.value })}
               />
-              {!note.projects.length && <small>仅主对话</small>}
+              {!note.independent && !note.projects.length && <small>仅主对话</small>}
+              <label>
+                <input
+                  type="checkbox"
+                  checked={note.independent === true}
+                  onChange={(e) => update(i, { ...note, independent: e.target.checked })}
+                />
+                独立会话可用
+              </label>
               {available.map((p) => (
                 <label key={p.workspace}>
                   <input
@@ -249,8 +236,7 @@ export function Editor({ panel, root, projectList, held, close }: Props) {
           </button>
         </>
       )}
-      {notice && (kind === "task" || tab === "记忆" || tab === "项目") && <p role="status">{notice}</p>}
-      {invalidProject && !notice && <p role="alert">所选项目已不可用，请重新选择工作位置。</p>}
+      {notice && (tab === "记忆" || tab === "项目") && <p role="status">{notice}</p>}
       {archive && (
         <p>
           {bot?.archived
@@ -276,5 +262,24 @@ export function Editor({ panel, root, projectList, held, close }: Props) {
         </button>
       </div>
     </form>
+  );
+  if (kind === "manage") return form;
+  return (
+    <Modal.Root
+      open
+      onOpenChange={(open) => {
+        if (!open && !action.pending) close();
+      }}
+    >
+      <Modal.Portal>
+        <Modal.Backdrop variant="blur" />
+        <Modal.Viewport>
+          <Modal.Popup className={`${styles.bots} ${styles.popup}`} initialFocus={first} data-rui-create="">
+            <Modal.Title>新建 Bot</Modal.Title>
+            {form}
+          </Modal.Popup>
+        </Modal.Viewport>
+      </Modal.Portal>
+    </Modal.Root>
   );
 }

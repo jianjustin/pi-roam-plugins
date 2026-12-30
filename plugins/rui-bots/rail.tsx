@@ -2,6 +2,7 @@ import type { SelectionRow, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
+  namedContext,
   useAction,
   useHeld,
   useLinks,
@@ -9,41 +10,61 @@ import {
   useSelection,
   useWorkspace,
 } from "@earendil-works/pi-roam/v1/web";
-import type { RailModel } from "@earendil-works/pi-roam/v1/web/coding";
+import type { RailModel, RailRow } from "@earendil-works/pi-roam/v1/web/coding";
 import { markOf } from "@earendil-works/pi-roam/v1/web/sessions";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useContext, useLayoutEffect, useRef, useState, type ComponentType } from "react";
+import { useNewChat } from "./start.tsx";
 import { Roster, Sessions } from "./contract.ts";
 import { Editor, type Panel } from "./editor.tsx";
 import { privateLink, taskRows } from "./list.ts";
 import styles from "./rail.module.css";
 
 type Row = SelectionRow<WorkspaceId>;
+type NativeRow = Extract<RailRow, { kind: "workspace" }>;
+const Bridge = namedContext<
+  | { Row: ComponentType<{ row: NativeRow; model: RailModel }>; register: (id: string) => () => void }
+  | undefined
+>("rui.theme.bot-rows", undefined);
 function Jump({
   model,
   row,
   name,
   unread = 0,
+  visible = true,
 }: {
   model: RailModel;
   row: Row;
   name?: string;
   unread?: number;
+  visible?: boolean;
 }) {
+  const bridge = useContext(Bridge);
   const links = useLinks();
   const check = useWorkspace(row.row, ["info"]);
   const live = check.kind === "ready" ? check.held : undefined;
   const { touchedAt, attention, summary, marks } = row;
-  const active = model.state.useSelected({
+  const native: NativeRow = {
     kind: "workspace",
     workspace: row.row,
     workspaceKind: row.kind,
-    name: row.name,
-    path: [row.parent, row.row],
+    name: name ?? row.name,
+    path: row.parent === model.root ? [...model.rootPath, row.row] : [...model.rootPath, row.parent, row.row],
     presence: { kind: "present", touchedAt, attention, summary, marks },
     access: undefined,
-  });
-  if (!privateLink(live?.data.info, row.parent, Boolean(live?.can.share)))
+  };
+  const active = model.state.useSelected(native);
+  const usable = privateLink(live?.data.info, row.parent, Boolean(live?.can.share));
+  useLayoutEffect(() => (usable ? bridge?.register(row.row) : undefined), [bridge, row.row, usable]);
+  if (!visible) return null;
+  if (!usable)
     return <span className={styles.hint}>{check.kind === "loading" ? "加载中…" : "会话不可用"}</span>;
+  if (bridge)
+    return (
+      <div className={styles.native} data-bot-session={row.row}>
+        <bridge.Row model={model} row={native} />
+        {unread > 0 && <span className={styles.badge}>{unread} 未读</span>}
+      </div>
+    );
   const status =
     attention === "needs-you"
       ? "待回复"
@@ -64,7 +85,7 @@ function Jump({
       <span className={styles.cut}>{name ?? row.name}</span>
       {status && <span className={styles.badge}>{status}</span>}
       {unread > 0 && (
-        <span role="status" className={styles.badge} aria-label={`${unread} 个未读任务`}>
+        <span role="status" className={styles.badge} aria-label={`${unread} 个未读会话`}>
           {unread}
         </span>
       )}
@@ -78,6 +99,7 @@ export function BotRail({ model }: { model: RailModel }) {
   const api = useHeld(Roster, {}, read);
   const sessions = useSelection(Sessions, { workspace: root });
   const places = useRolePlaces(root, filter);
+  const startChat = useNewChat();
   const more = useAction();
   const resume = useAction();
   const links = useLinks();
@@ -88,6 +110,7 @@ export function BotRail({ model }: { model: RailModel }) {
   const focus = useRef("");
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
+    if (panel?.kind === "new") return;
     if (panel) box.current?.querySelector<HTMLElement>("input, button[aria-pressed]")?.focus();
     else if (focus.current) {
       const button = Array.from(box.current?.querySelectorAll("button") ?? []).find(
@@ -113,15 +136,13 @@ export function BotRail({ model }: { model: RailModel }) {
     if (workspace) {
       setFolded(false);
       setArchives(false);
-      if (panel?.kind === "task" && panel.bot && !expanded.includes(panel.bot.id))
-        setExpanded([...expanded, panel.bot.id]);
       links.open({ kind: "workspace", workspace });
     }
     setPanel(undefined);
   }
   return (
     <div className={styles.bots} ref={box} data-rui-bots="">
-      {panel ? (
+      {panel && (
         <Editor
           panel={panel}
           root={root}
@@ -133,144 +154,140 @@ export function BotRail({ model }: { model: RailModel }) {
           held={api.held}
           close={close}
         />
-      ) : (
-        <>
-          <div className={styles.line}>
+      )}
+      <div hidden={panel?.kind === "manage"}>
+        <div className={styles.line}>
+          <button
+            type="button"
+            className={`${styles.heading} ${styles.grow}`}
+            aria-expanded={!folded}
+            onClick={() => setFolded(!folded)}
+          >
+            <span aria-hidden="true">{folded ? "▸" : "▾"}</span>Bots
+          </button>
+          <button
+            type="button"
+            className={styles.icon}
+            aria-label="新建 Bot"
+            title="新建 Bot"
+            data-origin="new"
+            onClick={() => open({ kind: "new", version }, "new")}
+          >
+            ＋
+          </button>
+        </div>
+        <div hidden={folded}>
+          {pending?.map((item) => (
+            <div key={item.session}>
+              <p className={styles.hint}>工作区已创建原生会话，尚未关联。</p>
+              <button
+                type="button"
+                className={styles.cut}
+                disabled={resume.pending}
+                onClick={() => void retryLink(item.session)}
+              >
+                重试关联「{item.name}」
+              </button>
+            </div>
+          ))}
+          {resume.error && <p role="alert">关联失败，请检查会话是否仍为私有，且位于原工作区。</p>}
+          {!bots.length && (
             <button
               type="button"
-              className={`${styles.heading} ${styles.grow}`}
-              aria-expanded={!folded}
-              onClick={() => setFolded(!folded)}
-            >
-              <span aria-hidden="true">{folded ? "▸" : "▾"}</span>Bots
-            </button>
-            <button
-              type="button"
-              className={styles.icon}
-              aria-label="新建 Bot"
-              title="新建 Bot"
-              data-origin="new"
+              className={styles.muted}
               onClick={() => open({ kind: "new", version }, "new")}
             >
-              ＋
+              创建第一个 Bot
             </button>
-          </div>
-          {!folded && (
-            <>
-              {pending?.map((item) => (
-                <div key={item.session}>
-                  <p className={styles.hint}>工作区已创建原生会话，尚未关联。</p>
-                  <button
-                    type="button"
-                    className={styles.cut}
-                    disabled={resume.pending}
-                    onClick={() => void retryLink(item.session)}
-                  >
-                    重试关联「{item.name}」
-                  </button>
-                </div>
-              ))}
-              {resume.error && <p role="alert">关联失败，请检查会话是否仍为私有，且位于原工作区。</p>}
-              {!bots.length && (
-                <button
-                  type="button"
-                  className={styles.muted}
-                  onClick={() => open({ kind: "new", version }, "new")}
-                >
-                  创建第一个 Bot
-                </button>
-              )}
-              {bots
-                .filter((b) => b.archived === archives)
-                .map((bot) => {
-                  const main = rows.find((r) => r.row === bot.main && r.parent === root);
-                  const tasks = taskRows(
-                    bot.tasks,
-                    rows,
-                    projects.filter((p) => bot.projects.includes(p.workspace)).map((p) => p.workspace),
-                    root,
-                  );
-                  const show = expanded.includes(bot.id);
-                  return (
-                    <div key={bot.id}>
-                      <div className={styles.line}>
-                        {!archives && (
-                          <button
-                            type="button"
-                            className={styles.icon}
-                            aria-label={`${bot.name}的任务`}
-                            aria-expanded={show}
-                            onClick={() =>
-                              setExpanded(show ? expanded.filter((x) => x !== bot.id) : [...expanded, bot.id])
-                            }
-                          >
-                            {show ? "▾" : "▸"}
-                          </button>
-                        )}
-                        {main && !archives ? (
-                          <Jump
-                            model={model}
-                            row={main}
-                            name={bot.name}
-                            unread={tasks.filter((t) => markOf(t) === "unread").length}
-                          />
-                        ) : (
-                          <span className={styles.cut}>
-                            {bot.name}
-                            {!archives && (sessions.kind === "loading" ? " · 加载中" : " · 不可用")}
-                          </span>
-                        )}
-                        <button
-                          type="button"
-                          className={styles.icon}
-                          aria-label={`管理${bot.name}`}
-                          title="管理 Bot"
-                          data-origin={bot.id}
-                          onClick={() => open({ kind: "manage", version, bot }, bot.id)}
-                        >
-                          ⋯
-                        </button>
-                      </div>
-                      {show && !archives && (
-                        <div className={styles.tasks}>
-                          <button
-                            type="button"
-                            className={styles.muted}
-                            disabled={!main}
-                            data-origin={`${bot.id}task`}
-                            onClick={() => open({ kind: "task", bot, version }, `${bot.id}task`)}
-                          >
-                            ＋ 新任务
-                          </button>
-                          {tasks.map((row) => (
-                            <Jump key={row.row} model={model} row={row} />
-                          ))}
-                          {tasks.length < bot.tasks.length && (
-                            <p className={styles.hint}>部分任务未加载或不可用</p>
-                          )}
-                        </div>
+          )}
+          {bots
+            .filter((b) => b.archived === archives)
+            .map((bot) => {
+              const main = rows.find((r) => r.row === bot.main && r.parent === root);
+              const tasks = taskRows(
+                bot.tasks,
+                rows,
+                projects.filter((p) => bot.projects.includes(p.workspace)).map((p) => p.workspace),
+                root,
+              );
+              const show = expanded.includes(bot.id);
+              return (
+                <div key={bot.id}>
+                  <div className={styles.line}>
+                    {!archives && (
+                      <button
+                        type="button"
+                        className={styles.icon}
+                        aria-label={`${bot.name}的会话`}
+                        aria-expanded={show}
+                        onClick={() =>
+                          setExpanded(show ? expanded.filter((x) => x !== bot.id) : [...expanded, bot.id])
+                        }
+                      >
+                        {show ? "▾" : "▸"}
+                      </button>
+                    )}
+                    {main && !archives ? (
+                      <Jump
+                        model={model}
+                        row={main}
+                        name={bot.name}
+                        unread={tasks.filter((t) => markOf(t) === "unread").length}
+                      />
+                    ) : (
+                      <span className={styles.cut}>
+                        {bot.name}
+                        {!archives && (sessions.kind === "loading" ? " · 加载中" : " · 不可用")}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      className={styles.icon}
+                      aria-label={`管理${bot.name}`}
+                      title="管理 Bot"
+                      data-origin={bot.id}
+                      onClick={() => open({ kind: "manage", version, bot }, bot.id)}
+                    >
+                      ⋯
+                    </button>
+                  </div>
+                  {!archives && (
+                    <div className={styles.tasks} hidden={!show}>
+                      <button
+                        type="button"
+                        className={styles.muted}
+                        disabled={!main}
+                        onClick={() => startChat(bot.main as WorkspaceId, root)}
+                      >
+                        ＋ 新会话
+                      </button>
+                      {tasks.map((row) => (
+                        <Jump key={row.row} model={model} row={row} visible={show && !folded} />
+                      ))}
+                      {tasks.length < bot.tasks.length && (
+                        <p className={styles.hint}>部分会话未加载或不可用</p>
                       )}
                     </div>
-                  );
-                })}
-              {sessions.kind === "ready" && sessions.moreAfter && (
-                <button
-                  type="button"
-                  className={styles.muted}
-                  onClick={() => void more.run((ctx) => sessions.more(ctx))}
-                >
-                  加载更早的会话
-                </button>
-              )}
-              {(archives || bots.some((b) => b.archived)) && (
-                <button type="button" className={styles.muted} onClick={() => setArchives(!archives)}>
-                  {archives ? "‹ 返回 Bots" : "已归档的 Bot"}
-                </button>
-              )}
-            </>
+                  )}
+                </div>
+              );
+            })}
+          {sessions.kind === "ready" && sessions.moreAfter && (
+            <button
+              type="button"
+              className={styles.muted}
+              onClick={() => void more.run((ctx) => sessions.more(ctx))}
+            >
+              加载更早的会话
+            </button>
           )}
-        </>
-      )}
+          {(archives || bots.some((b) => b.archived)) && (
+            <button type="button" className={styles.muted} onClick={() => setArchives(!archives)}>
+              {archives ? "‹ 返回 Bots" : "已归档的 Bot"}
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

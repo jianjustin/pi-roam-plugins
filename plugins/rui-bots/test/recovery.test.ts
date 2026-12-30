@@ -60,6 +60,22 @@ for (const task of [true, false]) {
     assert.equal(task ? state.bots[0]?.tasks[0]?.session : state.bots[1]?.main, session);
   });
 }
+test("首发标题相同，不复用其他新会话的关联记录", async () => {
+  const state: Snapshot = {
+    version: 1,
+    bots: [
+      { id: "b", main: "b", archived: false, role: "", name: "助手", notes: [], tasks: [], projects: [] },
+    ],
+    pending: [{ name: "新会话", id: "b", session: "previous" as WorkspaceId }],
+  };
+  const request = { name: "新会话", id: "b", draftId: "other" };
+  const session = await linkSession(state, request, new Map(), {
+    create: async () => "next" as WorkspaceId,
+    verify: async () => assert.fail("关联了其他草稿"),
+    save: async (next) => assert.equal(next.pending?.length, 1),
+  });
+  assert.equal(session, "next");
+});
 test("连续两次写入失败时，当前服务仍保留原会话供重试", async () => {
   const state = { version: 0, bots: [] };
   const request = { name: "助手", role: "职责" };

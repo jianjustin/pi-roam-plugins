@@ -16,10 +16,12 @@ export async function linkSession(
   actions: Actions,
 ) {
   const { name, id, project, role } = request;
-  const key = JSON.stringify([id, project, name]);
+  const key = JSON.stringify([id, project, name, request.draftId]);
   const pending = state.pending ?? [];
   const prior =
-    pending.find((p) => p.name === name && p.id === id && p.project === project) ?? memory.get(key);
+    pending.find(
+      (p) => p.draftId === request.draftId && p.name === name && p.id === id && p.project === project,
+    ) ?? memory.get(key);
   const next: Snapshot = {
     ...state,
     bots: structuredClone(state.bots),

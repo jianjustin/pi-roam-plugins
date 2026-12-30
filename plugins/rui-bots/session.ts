@@ -64,6 +64,7 @@ export async function createSession(
   project: WorkspaceId | undefined,
   model: ModelChoice | null | undefined,
   ctx: Scope,
+  fromFirstMessage = false,
 ) {
   const things = await ctx.get(Things, {});
   const workspace = project ?? (await things.pi({}, ctx));
@@ -78,7 +79,11 @@ export async function createSession(
     {
       workspace,
       name: title.trim(),
-      input: { ...sessionInput(project ?? ""), ...(model ? { model } : {}) },
+      input: {
+        ...sessionInput(project ?? ""),
+        ...(model ? { model } : {}),
+        ...(fromFirstMessage ? { nameFromFirstMessage: true } : {}),
+      },
       by: { kind: "person", person },
     },
     ctx,

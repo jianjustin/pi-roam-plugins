@@ -53,8 +53,8 @@ export default defineFacet((host) => {
           return await linkSession(next, request, memory, {
             create: async () => {
               if (retry) throw forbidden("missing retry");
-              const choice = id ? await modelOf(id as WorkspaceId, ctx) : model;
-              return createSession(person, name, project, choice, ctx);
+              const choice = model ?? (id ? await modelOf(id as WorkspaceId, ctx) : null);
+              return createSession(person, name, project, choice, ctx, request.draftId !== undefined);
             },
             verify: async (session) => {
               const info = await inspect(person, session, ctx);
@@ -73,9 +73,14 @@ export default defineFacet((host) => {
         snapshot: self.derive([row], ([{ rows }]) => decode(rows[0]?.data)),
         create: ({ name, role, model, version }, ctx) =>
           mutate(version, ctx, (next) => link(next, { name: name.trim(), role }, ctx, model)),
-        start: ({ id, name, version, project }, ctx) =>
+        start: ({ id, name, version, project, draftId, model }, ctx) =>
           mutate(version, ctx, (next) =>
-            link(next, { id, name: name.trim(), ...(project ? { project } : {}) }, ctx),
+            link(
+              next,
+              { id, name: name.trim(), ...(project ? { project } : {}), ...(draftId ? { draftId } : {}) },
+              ctx,
+              model,
+            ),
           ),
         retryLink: ({ session, version }, ctx) =>
           mutate(version, ctx, async (next) => {

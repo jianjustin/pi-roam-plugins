@@ -5,7 +5,7 @@
 | 插件 | 功能 |
 | --- | --- |
 | [rui-theme](plugins/rui-theme/README.md) | 浅深色主题，Coding 左侧项目树和会话内的子智能体入口 |
-| [rui-bots](plugins/rui-bots/README.md) | 左侧管理独立 Bot、私有主对话、项目任务和逐条授权的记忆 |
+| [rui-bots](plugins/rui-bots/README.md) | 弹窗创建 Bot，左栏管理会话，首条消息自动命名，独立会话和项目分别授权记忆 |
 
 ## 本地开发
 

@@ -31,6 +31,16 @@ test("仅主对话含全部记忆，独立任务只有身份，项目逐条筛�
   assert.match(scratch, /研究/);
   assert.doesNotMatch(scratch, /个人|苹果|梨子/);
 });
+test("独立授权只影响独立会话，旧记忆默认关闭，身份与职责明确", () => {
+  const shared = { ...bot, notes: [...bot.notes, { text: "先给结论", independent: true, projects: [] }] };
+  const prompt = contextFor(shared, { ...access, session: "u", project: "" });
+  assert.match(prompt, /先给结论/);
+  assert.match(prompt, /Your name is "研究"/);
+  assert.match(prompt, /核对证据/);
+  assert.doesNotMatch(prompt, /个人|苹果|梨子/);
+  assert.doesNotMatch(contextFor(shared, access), /先给结论/);
+  assert.match(contextFor(restrict(shared, []), { ...access, session: "u", project: "" }), /先给结论/);
+});
 test("归档、共享、移动、陌生会话和失去权限不返回内容", () => {
   for (const change of [
     { private: false },

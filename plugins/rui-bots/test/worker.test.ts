@@ -4,6 +4,7 @@ import {
   BACKGROUND_CONTEXT as context,
   idOf,
   sessionOf,
+  Workspace,
   ThingsList,
   until,
   uuidv7,
@@ -23,7 +24,7 @@ import {
 import type { ConversationView, EntryRecord } from "@earendil-works/pi-roam/v1/web";
 import { Roster } from "../contract.ts";
 
-test("脚本响应驱动真实 worker，主对话可用个人记忆，独立任务只带职责", { timeout: 60000 }, async (t) => {
+test("真实 worker 首条消息能识别 Bot，只带独立授权记忆并按消息命名", { timeout: 60000 }, async (t) => {
   const s = await testServer({ plugins: ["plugins/rui-bots", TEST_MODEL_PROVIDER] }, context);
   t.after(() => s.close(context));
   const user = await owner(s, context);
@@ -49,11 +50,14 @@ test("脚本响应驱动真实 worker，主对话可用个人记忆，独立任�
         version: 1,
         archived: false,
         projects: [],
-        notes: [{ text: "fixture-memory-A", projects: [] }],
+        notes: [
+          { text: "fixture-memory-A", projects: [] },
+          { text: "fixture-standalone", independent: true, projects: [] },
+        ],
       },
       ctx,
     );
-    const task = await api.start({ id: main, version: 2, name: "测试线程" }, ctx);
+    const task = await api.start({ id: main, version: 2, name: "新会话", draftId: uuidv7() }, ctx);
     async function run(workspace: WorkspaceId) {
       const list = await ctx.get(ThingsList, { workspace, kind: AgentKind.name, from: "" });
       const [row] = (await until(list.list, (x) => !!x.rows.length, within("agent", ctx))).rows;
@@ -74,6 +78,10 @@ test("脚本响应驱动真实 worker，主对话可用个人记忆，独立任�
     assert.match(await run(main), /fixture-memory-A/);
     const prompt = await run(task);
     assert.match(prompt, /fixture-role-X/);
+    assert.match(prompt, /Your name is .*测试助手/);
+    assert.match(prompt, /fixture-standalone/);
+    const place = await ctx.get(Workspace, { workspace: task });
+    await until(place.info, (v) => v.present && v.name === "ping", within("first message title", ctx));
     assert.doesNotMatch(prompt, /fixture-memory-A/);
   }, context);
 });
