@@ -64,16 +64,20 @@ function useDock(form: TitleBarViewProps["form"], items: number) {
   const [dock, setDock] = useState<Dock | null>(null);
   useLayoutEffect(() => {
     const marker = probe.current;
-    const frame = marker?.closest('[data-frame="app"]');
+    const frame = marker?.closest<HTMLElement>('[data-frame="app"]');
     if (!marker || !frame || form === "phone") {
       setDock(null);
       return;
     }
+    const style = frame.style;
     let sidebar: HTMLElement | null = null;
     const anchors = `${footSelector}, [data-pane-tabs]`;
     function measure() {
       const foot = sidebar?.querySelector<HTMLElement>(footSelector);
-      if (!sidebar || !foot || !marker) return setDock(null);
+      if (!sidebar || !foot || !marker) {
+        style.removeProperty("--rui-tab-inset");
+        return setDock(null);
+      }
       const box = sidebar.getBoundingClientRect();
       const layout = windowLayout({
         form,
@@ -84,6 +88,9 @@ function useDock(form: TitleBarViewProps["form"], items: number) {
         viewport: window.innerWidth,
         area: marker.getBoundingClientRect(),
       });
+      const shared = typeof layout === "object";
+      if (shared && layout.inset > 0) style.setProperty("--rui-tab-inset", `${layout.inset}px`);
+      else style.removeProperty("--rui-tab-inset");
       const tabs =
         sidebar.parentElement?.querySelector<HTMLElement>(
           'main [data-coding-session] [data-pane-tabs][data-pane-solo="transcript"]',
@@ -91,7 +98,6 @@ function useDock(form: TitleBarViewProps["form"], items: number) {
       const session = tabs?.closest<HTMLElement>("[data-coding-session]")?.dataset.codingSession;
       setDock((previous) => {
         if (layout === "native") return null;
-        const shared = layout === "shared";
         return previous?.foot === foot &&
           previous.shared === shared &&
           previous.tabs === tabs &&
@@ -134,6 +140,7 @@ function useDock(form: TitleBarViewProps["form"], items: number) {
       structure.disconnect();
       state.disconnect();
       resize.disconnect();
+      style.removeProperty("--rui-tab-inset");
     };
   }, [form, items]);
   return { probe, dock };

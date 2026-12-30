@@ -13,11 +13,27 @@ const mac = {
 } as const;
 
 test("desktop Coding moves the account but only shares a row inside the reported safe span", () => {
-  assert.equal(windowLayout(mac), "shared");
+  assert.deepEqual(windowLayout(mac), { inset: 0 });
   assert.equal(windowLayout({ ...mac, form: "row", area: null }), "foot");
   assert.equal(windowLayout({ ...mac, items: 1 }), "foot");
-  assert.equal(windowLayout({ ...mac, rail: 266 }), "foot");
+  assert.deepEqual(windowLayout({ ...mac, rail: 266 }), { inset: 24 });
   assert.equal(windowLayout({ ...mac, left: 1136 }), "foot");
+});
+
+test("saved rail widths clear the Mac controls without forcing a second row", () => {
+  const area = { ...mac.area, x: 324, width: 1132 };
+  for (const [rail, inset] of [[240, 92], [304, 28], [319, 13], [331.5, 0.5], [332, 0], [380, 0]] as const) {
+    assert.deepEqual(windowLayout({ ...mac, area, rail }), { inset });
+  }
+});
+
+test("the minimum tab span is measured after clearing both the rail and controls", () => {
+  const measure = (viewport: number, rail: number) =>
+    windowLayout({ ...mac, viewport, rail, area: { ...mac.area, x: 324, width: viewport - 324 } });
+  assert.equal(measure(691, 319), "foot");
+  assert.deepEqual(measure(692, 319), { inset: 13 });
+  assert.equal(measure(739, 380), "foot");
+  assert.deepEqual(measure(740, 380), { inset: 0 });
 });
 
 test("missing geometry, full screen, caption controls and invalid spans fail closed", () => {

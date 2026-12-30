@@ -135,6 +135,10 @@ aside[data-coding-sidebar],
   }
   & [data-coding-splitter] { margin-block-start: var(--titlebar-area-height); }
   & [data-coding-session] [data-pane-tabs] { --app-region: drag; }
+  /* In a split layout, only the top-left group borders the window controls. */
+  & [data-coding-session] [data-pane-tabs]:not([data-pane-divider] ~ [data-share] *) {
+    padding-left: var(--rui-tab-inset, 0px);
+  }
   & [data-pane-tabs] :is([data-pane-tab], [data-pane-group-end], button, a, [role="button"]) { --app-region: no-drag; }
 }
 
