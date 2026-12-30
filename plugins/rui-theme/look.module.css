@@ -14,6 +14,24 @@
   --rui-link: #5159c0;
   --rui-focus: #6168d7;
   --rui-button: #545bc4;
+  /* Rui tokens (design §2). Radii, row heights and spacing are scheme-independent,
+     so they live once in the light block. */
+  --rui-radius-s: 6px; /* controls: tree rows, tabs, heading buttons, helper rows */
+  --rui-radius-m: 8px; /* interactive composites: new button, disclosure, send button */
+  --rui-radius-l: 12px; /* content surfaces: content panel, composer field, bubbles */
+  --rui-row-h-s: 30px; /* compact: heading buttons, helper rows, disclosure height */
+  --rui-row-h-m: 32px; /* default: new button */
+  --rui-row-h-l: 36px; /* relaxed: drawer buttons (touch) */
+  --rui-gap-2: 2px; /* tight: foot row, heading group, actions group, helper padding */
+  --rui-gap-1: 4px; /* regular: status row gap, inline padding */
+  --rui-gap-2x: 8px; /* row padding, branch indent, icon spacing */
+  --rui-gap-3x: 12px; /* branch indent line offset, label row margin */
+  --rui-gap-4x: 16px; /* section spacing, dialog padding */
+  /* Subagent status colours (design §2.4). Opaque light values; dark block overrides. */
+  --rui-status-running: #5159c0; /* light, same hue as --rui-link */
+  --rui-status-failed: #c0353a; /* light, themed from host coral-red */
+  --rui-status-stopped: #a1790a; /* light, themed from host cream-yellow */
+  --rui-status-idle: #656975; /* light, same value as --rui-muted */
 }
 
 /* Match the host's explicit and system scheme selectors. */
@@ -28,6 +46,7 @@
   --semantic-color-background-fill-ghost-hover: var(--rui-hover);
   --semantic-color-background-fill-ghost-active: var(--rui-selected);
   --semantic-color-background-fill-primary: var(--rui-button);
+  /* Design D5: opaque hover/active steps derived from --rui-button, kept literal. */
   --semantic-color-background-fill-primary-hover: #4950b4;
   --semantic-color-background-fill-primary-active: #4249a9;
   --semantic-color-background-fill-selected: var(--rui-selected);
@@ -40,6 +59,7 @@
   --semantic-color-border-secondary: var(--rui-line);
   --semantic-color-border-edge: var(--rui-line);
   --semantic-color-focus-ring: var(--rui-focus);
+  /* Design D5: translucent halo derived from --rui-focus, kept literal. */
   --semantic-color-focus-halo: rgb(108 115 227 / 22%);
   --semantic-color-text-primary: var(--rui-text);
   --semantic-color-text-secondary: var(--rui-muted);
@@ -79,6 +99,11 @@
   --rui-muted: #a3a5b1;
   --rui-link: #a9adff;
   --rui-focus: #999dff;
+  /* Subagent status colours (design §2.4), opaque dark values. */
+  --rui-status-running: #a9adff; /* dark, same value as --rui-link */
+  --rui-status-failed: #e25c5c; /* dark, themed from host coral-red */
+  --rui-status-stopped: #c9992a; /* dark, themed from host cream-yellow */
+  --rui-status-idle: #a3a5b1; /* dark, same value as --rui-muted */
 }
 
 @media (prefers-color-scheme: dark) {
@@ -96,6 +121,11 @@
     --rui-muted: #a3a5b1;
     --rui-link: #a9adff;
     --rui-focus: #999dff;
+    /* Subagent status colours (design §2.4), opaque dark values. */
+    --rui-status-running: #a9adff;
+    --rui-status-failed: #e25c5c;
+    --rui-status-stopped: #c9992a;
+    --rui-status-idle: #a3a5b1;
   }
 }
 
@@ -179,7 +209,7 @@ aside[data-coding-sidebar] {
   padding: 4px 0;
   min-width: 0;
 }
-[data-rui-archive-popup] { width: min(480px, calc(100vw - 32px)); max-height: 80dvh; overflow: auto; padding: 16px; }
+[data-rui-archive-popup] { width: min(480px, calc(100vw - 32px)); max-height: 80dvh; overflow: auto; padding: var(--rui-gap-4x); }
 [data-rui-status] {
   order: -2;
   flex: 0 0 100%;
@@ -193,7 +223,7 @@ aside[data-coding-sidebar] {
 [data-rui-status] > * { max-width: 100%; }
 [data-rui-menu] { min-inline-size: 9rem; }
 [data-rui-project-rail] :is(button, a):focus-visible { outline: 2px solid var(--rui-focus); outline-offset: -2px; }
-[data-rui-project-rail] [data-coding-row] { border-radius: 6px; }
+[data-rui-project-rail] [data-coding-row] { border-radius: var(--rui-radius-s); }
 [data-rui-project-rail] [data-coding-row][aria-current="page"] { background: var(--rui-selected); font-weight: 550; }
 [data-rui-project-rail] [data-coding-pinned-label],
 [data-rui-bots] > div:first-child > div:first-child > button:first-child {
@@ -206,18 +236,18 @@ aside[data-coding-sidebar] {
 [data-rui-project-rail] [data-rui-heading] > button {
   display: flex;
   align-items: center;
-  min-height: 30px;
+  min-height: var(--rui-row-h-s);
   background: transparent;
   color: var(--rui-text);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--rui-radius-s);
   cursor: pointer;
   font: inherit;
-  padding: 4px 7px;
+  padding: var(--rui-gap-1) var(--rui-gap-2x);
 }
 [data-rui-project-rail] [data-rui-heading] > button:first-child {
   flex: 1;
-  gap: 7px;
+  gap: var(--rui-gap-2x);
   font-size: 0.75rem;
   font-weight: 550;
   letter-spacing: normal;
@@ -237,21 +267,23 @@ aside[data-coding-sidebar] {
   display: inline-block;
   width: 12px;
   height: 10px;
-  margin-inline-end: 8px;
+  margin-inline-end: var(--rui-gap-2x);
   border: 1.4px solid var(--rui-muted);
+  /* Design D4: decorative icon frame, stays literal (outside the radius scale). */
   border-radius: 3px;
   background: radial-gradient(circle at 32% 50%, var(--rui-muted) 1px, transparent 1.2px),
     radial-gradient(circle at 68% 50%, var(--rui-muted) 1px, transparent 1.2px);
 }
-[data-rui-bots] button { border-radius: 6px; }
+[data-rui-bots] button { border-radius: var(--rui-radius-s); }
 [data-rui-project-rail] [data-rui-session] { min-inline-size: 0; }
 
 /* One reading surface. The native layout still owns tab overflow, panes and phone gestures. */
 [data-coding-app="desktop"] > main {
   background: var(--rui-sheet);
-  margin: 4px 8px 8px 0;
+  margin: var(--rui-gap-1) var(--rui-gap-2x) var(--rui-gap-2x) 0;
   border: 1px solid var(--rui-line);
-  border-radius: 12px;
+  border-radius: var(--rui-radius-l);
+  /* Design D4: the panel layer's only shadow, kept literal. */
   box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
   overflow: clip;
 }
@@ -266,8 +298,8 @@ aside[data-coding-sidebar] {
   max-width: 50%;
   margin-inline-end: auto;
   align-self: center;
-  margin-inline-start: 12px;
-  padding-inline: 12px 8px;
+  margin-inline-start: var(--rui-gap-3x);
+  padding-inline: var(--rui-gap-3x) var(--rui-gap-2x);
   border-inline-start: 1px solid var(--rui-line);
   font-size: 0.8125rem;
   line-height: 1.4;
@@ -277,10 +309,10 @@ aside[data-coding-sidebar] {
   white-space: nowrap;
   pointer-events: none;
 }
-[data-coding-app="desktop"] [data-pane-tab]:first-child { margin-inline-start: 8px; }
+[data-coding-app="desktop"] [data-pane-tab]:first-child { margin-inline-start: var(--rui-gap-2x); }
 [data-coding-app="desktop"] [data-pane-tab] {
-  border-radius: 6px;
-  margin: 4px 2px;
+  border-radius: var(--rui-radius-s);
+  margin: var(--rui-gap-1) var(--rui-gap-2);
   block-size: calc(var(--tab-height) - 8px);
   color: var(--rui-muted);
 }
@@ -294,22 +326,23 @@ aside[data-coding-sidebar] {
 }
 [data-coding-session], [data-coding-start] { --semantic-dimension-size-max-width-content-medium: 50rem; }
 [data-coding-app] [data-composer-field] {
-  border-radius: 14px;
+  border-radius: var(--rui-radius-l);
   border-color: var(--rui-edge);
   background: var(--rui-sheet);
+  /* Design D4: composer lift shadow, kept literal. */
   box-shadow: 0 2px 5px rgb(0 0 0 / 3%);
 }
 [data-coding-app] [data-composer-field]:focus-within { border-color: var(--rui-focus); }
 [data-coding-app] [data-composer-send]:enabled {
   background: var(--rui-text);
   color: var(--rui-sheet);
-  border-radius: 9px;
+  border-radius: var(--rui-radius-m);
 }
 [data-coding-app] [data-transcript-step] { font-variant-numeric: tabular-nums; }
 [data-coding-app] [data-transcript] article p { line-height: 1.7; }
 [data-coding-app] [data-transcript-user="own"] > div:first-child {
   background: var(--rui-soft);
-  border-radius: 14px 14px 4px 14px;
+  border-radius: var(--rui-radius-l) var(--rui-radius-l) 4px var(--rui-radius-l);
 }
-[data-coding-drawer-kept] [data-rui-project-rail] button { min-height: 36px; }
+[data-coding-drawer-kept] [data-rui-project-rail] button { min-height: var(--rui-row-h-l); }
 [data-coding-drawer-kept] [data-bot-main] [data-coding-session-time] { display: none; }

@@ -12,4 +12,24 @@
 - 侧栏保留原生搜索和置顶。通过底部「显示所有条目」可以查看 Roam 原生的项目与条目树。
 - 外观随个人浅色、深色或系统设置。关闭此插件可恢复原生外观和侧栏。请勿与其他替换 `RailView` 或 `TitleBarView` 的插件同时启用。
 
+## Design tokens
+
+主题在 `look.module.css` 的 `:root` 定义了一套 `--rui-*` token，圆角、行高、间距与子智能体状态色不再硬编码。行高只令牌化不归并（30/32/36 对应紧凑/默认/触屏三档）。间距按 4px 栅格，原 7px/10px 已归并入 8px。
+
+- 圆角三档 `--rui-radius-s/m/l` = 6/8/12px：控件（树行、tab、标题按钮、helper 行）/ 可交互组合件（新建按钮、折叠箭头、发送键、归档弹窗）/ 内容承载面（内容面板、输入框、气泡）。
+- 行高三档 `--rui-row-h-s/m/l` = 30/32/36px：紧凑（标题按钮、helper 行、disclosure 高）/ 默认（新建按钮）/ 触屏（抽屉内按钮）。宿主 tab 高 40px 与 disclosure 28px 命中区为特例，不入档。
+- 间距档 `--rui-gap-2/--rui-gap-1/--rui-gap-2x/--rui-gap-3x/--rui-gap-4x` = 2/4/8/12/16px。
+- 子智能体四态色为不透明实色，浅深两套：
+
+| Token | 浅色 | 深色 |
+| --- | --- | --- |
+| `--rui-status-running` 运行中 | `#5159c0` | `#a9adff` |
+| `--rui-status-failed` 失败 | `#c0353a` | `#e25c5c` |
+| `--rui-status-stopped` 停止 | `#a1790a` | `#c9992a` |
+| `--rui-status-idle` 空闲 | `#656975` | `#a3a5b1` |
+
+失败/停止色相取自宿主 coral-red / cream-yellow 原语族并按主题中性底重调，只用于状态点与插件内状态文本，不回写宿主语义变量。运行中/空闲分别与 `--rui-link`/`--rui-muted` 同值，不新增强调色。
+
+保留字面量（设计 D4，不入档）：标题展开钮 26px、disclosure 命中区 28px、机器人图标 3px 圆角、气泡尾角 4px、内容面板与输入框两处阴影、归档弹窗 `width: min(480px, calc(100vw - 32px))` 与 `max-height: 80dvh`、`--rail-width` 的 clamp()、宿主 `--semantic-dimension-*` 的定义本身。派生实色（设计 D5）：`--semantic-color-background-fill-primary-hover/active` 与 `--semantic-color-focus-halo` 为 `--rui-button`/`--rui-focus` 的派生值，保留字面量并带注释。
+
 在 Roam 1.12 的「插件 → 添加插件」中选本仓库根目录，再启用 `rui.theme`。如果仍启用了此主题的旧版插件，先停用旧版。

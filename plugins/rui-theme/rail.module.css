@@ -1,6 +1,6 @@
 .rail {
   min-width: 0;
-  padding: 8px 12px 12px;
+  padding: var(--rui-gap-2x) var(--rui-gap-3x) var(--rui-gap-3x);
   font-size: 0.875rem;
   color: var(--semantic-color-text-primary);
 }
@@ -8,20 +8,20 @@
 .actions {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  margin-bottom: 16px;
+  gap: var(--rui-gap-2);
+  margin-bottom: var(--rui-gap-4x);
 }
 
 .actions :global([data-command-menu-button]) {
   justify-content: flex-start;
-  padding-inline-start: 8px;
+  padding-inline-start: var(--rui-gap-2x);
 }
 
 .newButton,
 .disclosure {
   background: transparent;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--rui-radius-m);
   color: inherit;
   cursor: pointer;
   font: inherit;
@@ -30,9 +30,9 @@
 .newButton {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px 8px;
-  min-height: 32px;
+  gap: var(--rui-gap-2x);
+  padding: var(--rui-gap-1) var(--rui-gap-2x);
+  min-height: var(--rui-row-h-m);
 }
 
 .newButton svg {
@@ -61,7 +61,7 @@
   font-size: 0.75rem;
   font-weight: 550;
   margin: 0 0 4px;
-  padding-inline: 8px;
+  padding-inline: var(--rui-gap-2x);
 }
 
 .rows,
@@ -73,7 +73,7 @@
 .branch {
   border-inline-start: 1px solid var(--semantic-color-border-secondary);
   margin-inline-start: 12px;
-  padding-inline-start: 7px;
+  padding-inline-start: var(--rui-gap-2x);
   min-width: 0;
 }
 
@@ -87,8 +87,8 @@
 .disclosure {
   display: grid;
   place-items: center;
-  inline-size: 28px;
-  block-size: 30px;
+  inline-size: 28px; /* Design D4: hit-area width, stays literal. */
+  height: var(--rui-row-h-s);
 }
 
 .disclosure svg {
@@ -101,7 +101,7 @@
 }
 
 .hint {
-  padding: 5px 8px;
+  padding: var(--rui-gap-1) var(--rui-gap-2x);
   margin: 0;
   font-size: 0.75rem;
   color: var(--semantic-color-text-secondary);
@@ -113,13 +113,13 @@
 
 .helper {
   align-items: center;
-  border-radius: 6px;
+  border-radius: var(--rui-radius-s);
   color: inherit;
   display: grid;
-  gap: 7px;
+  gap: var(--rui-gap-2x);
   grid-template-columns: auto minmax(0, 1fr) auto;
-  min-height: 30px;
-  padding: 2px 7px;
+  min-height: var(--rui-row-h-s);
+  padding: var(--rui-gap-2) var(--rui-gap-2x);
   text-decoration: none;
   font-size: 0.8rem;
 }
@@ -134,19 +134,19 @@
   border-radius: 50%;
   inline-size: 6px;
   block-size: 6px;
-  background: var(--semantic-color-text-secondary);
+  background: var(--rui-status-idle);
 }
 
 .dot[data-state="busy"] {
-  background: var(--semantic-color-text-information);
+  background: var(--rui-status-running);
 }
 
 .dot[data-state="failed"] {
-  background: var(--semantic-color-background-fill-primary-negative);
+  background: var(--rui-status-failed);
 }
 
 .dot[data-state="stopped"] {
-  background: var(--semantic-color-background-fill-primary-warning);
+  background: var(--rui-status-stopped);
 }
 
 .status {
