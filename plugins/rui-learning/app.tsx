@@ -8,6 +8,7 @@ import { phaseOf } from "./route.ts";
 import { isLocked } from "./workflow.ts";
 import { Learning, LearningApp, type CourseState, type LessonData, type Snapshot } from "./contract.ts";
 import { messages } from "./messages.ts";
+import { LearningProjectPreview } from "./preview.tsx";
 import styles from "./app.module.css";
 
 const READ = ["snapshot"] as const;
@@ -42,12 +43,22 @@ function LearningProjects({ t }: { t: T }) {
 }
 
 function ProjectLearning({ project, t }: { project: WorkspaceId; t: T }) {
+  const [courses, setCourses] = useState(false);
+  return courses
+    ? <CourseLearning project={project} t={t} openPreview={() => setCourses(false)} />
+    : <LearningProjectPreview project={project} openCourses={() => setCourses(true)} />;
+}
+
+function CourseLearning({ project, t, openPreview }: { project: WorkspaceId; t: T; openPreview: () => void }) {
   const run = useAction();
   const api = useHeld(Learning, { project }, READ);
   if (api.kind === "loading") return <p className={styles.hint} role="status">{t("loading")}</p>;
   if (api.kind === "failed") return <ErrorLine text={api.error} />;
   if (api.kind === "unavailable") return <p className={styles.hint}>{t("unavailable")}</p>;
-  return <Screen api={api} t={t} run={run} />;
+  return <div style={{ height: "100%", display: "grid", gridTemplateRows: "auto minmax(0, 1fr)" }}>
+    <div><button className={styles.ghost} onClick={openPreview}>‹ 项目工作台</button></div>
+    <Screen api={api} t={t} run={run} />
+  </div>;
 }
 
 type Where =
