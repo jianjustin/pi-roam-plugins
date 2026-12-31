@@ -11,6 +11,8 @@ import { LearningFiles } from "./files.ts";
 import { advance as advanceState, isLocked, lessonKey, recordReview } from "./workflow.ts";
 import { createSession, hasUserInput, latestAnswer, projectFolder, sendToSession } from "./session.ts";
 import { serveStore, decode, empty, Store } from "./store.ts";
+import { readPreviewProject, servePreview } from "./preview-server.ts";
+import { STAGES } from "./preview-sample.ts";
 
 type Scope = Ctx<PiRoamPrincipal>;
 type StoreClient = {
@@ -54,6 +56,7 @@ function requireLesson(state: CourseState, chapter: number, lesson: number): voi
  */
 export default defineFacet((host) => {
   serveStore(host);
+  servePreview(host);
   serveSelections(host, []);
   host.serve(
     Learning,
@@ -335,15 +338,22 @@ export default defineFacet((host) => {
       return {
         render: async ({ conversation }, ctx) => {
           void conversation;
-                              const things = await ctx.get(Things, {});
+          const things = await ctx.get(Things, {});
           const pi = await things.pi({}, ctx);
           const ref = await ctx.get(Workspace, { workspace: pi });
           const listed = await ref.children.watch(ctx);
           const rows = listed.value.rows.filter((row) => row.kind === Project.name);
           await listed.stop();
-                    for (const row of rows) {
+          for (const row of rows) {
             let snapshot: Snapshot;
             try {
+              const folder = await projectFolder(row.workspace, ctx);
+              const preview = await readPreviewProject(folder).catch(() => undefined);
+              const canvas = preview?.canvases.find((item) => sessionOf(item.session) === session);
+              const stage = canvas && STAGES[canvas.stage];
+              if (preview && stage) {
+                return `你是「${preview.plan.title}」的技术导学。目标：${preview.plan.goal}\n当前机制：${stage.concept}。${stage.explain}\n${stage.action}\n如果收到原生画布圈选，先指出圈中的节点或分支，再请学习者用相同输入做一次对照走查并记录取舍。样例订单及政策均为虚构。`;
+              }
               snapshot = await readSnapshot(store, row.workspace, ctx);
             } catch {
               continue;
